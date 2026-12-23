@@ -8,6 +8,7 @@ var cam=Camera3D.new()
 var sun=DirectionalLight3D.new()
 var surface
 var pasture
+var markers=preload("res://art/markers.gd").new()
 var effects=preload("res://art/effects.gd").new()
 var company=preload("res://art/company.gd").new()
 var grain
@@ -28,6 +29,7 @@ func _ready():
 	add_child(fixed)
 	add_child(company)
 	add_child(effects)
+	add_child(markers)
 	add_child(cam)
 	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
 	cam.keep_aspect=Camera3D.KEEP_HEIGHT
@@ -66,14 +68,14 @@ func start(source,mask):
 	for child in fixed.get_children():
 		child.free()
 	surface=source
-	for pair in [["earth",Valley],["model",Model],["water",River],["ghost",Model]]:
+	for pair in [["earth",Valley],["model",Model],["water",River],["ghost",preload("res://art/ghost.gdshader")]]:
 		var mat=ShaderMaterial.new()
 		mat.shader=pair[1]
 		mat.set_shader_parameter("grain",grain)
 		mat.set_shader_parameter("vision",mask)
 		mat.set_shader_parameter("season",float(surface.land.index))
 		mats[pair[0]]=mat
-	mats.ghost.set_shader_parameter("spectral",true)
+	markers.reset(self)
 	for patch in surface.terrain_tiles():
 		var earth=MeshInstance3D.new()
 		earth.mesh=patch

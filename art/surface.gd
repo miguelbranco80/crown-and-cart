@@ -140,3 +140,17 @@ func make_tile(left,top):
 				var next=base+CHUNK+1
 				kit.indices.append_array(PackedInt32Array([base,base+1,next,next,base+1,next+1]))
 	return kit.mesh()
+
+# The overlay follows the planks at a crossing but the riverbed stays submerged.
+var elevation: ImageTexture
+func ground_texture():
+	if not elevation:
+		var values=heights.duplicate()
+		if land.index==0:
+			for j in range((5-MIN.y)*RES,(35-MIN.y)*RES):
+				for i in range((23-MIN.x)*RES,(36-MIN.x)*RES):
+					var p=Vector2(MIN)+Vector2(i,j)/RES
+					if bridge(p):values[j*WIDTH+i]=height(p)
+		var img=Image.create_from_data(WIDTH,DEPTH,false,Image.FORMAT_RF,values.to_byte_array())
+		elevation=ImageTexture.create_from_image(img)
+	return elevation

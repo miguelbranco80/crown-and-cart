@@ -87,50 +87,26 @@ func animate(dt):
 	stage.time(clock)
 	stage.company.sync(self,dt)
 	stage.effects.update(self,dt)
+	stage.markers.refresh(self)
 	stage.company.place_ghost(ui.placing if ui.over_field() else "",ui.cursor_cell())
-
-func shape(p,r,square=false):
-	var pts=PackedVector2Array()
-	if square:
-		var corners=[Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]
-		for corner in 4:
-			for j in 10:
-				var point=corners[corner].lerp(corners[(corner+1)%4],j/10.)
-				pts.append(stage.project(stage.surface.world(p+point*r,.029)))
-	else:
-		for j in 64:
-			var point=p+Vector2.from_angle(j*TAU/64.)*r
-			pts.append(stage.project(stage.surface.world(point,.024)))
-	pts.append(pts[0])
-	return pts
 
 func outline(u):
 	var d=DATA[u.kind]
 	var selected=ui.selected.has(u.id)
 	var hovered=ui.hover==u.id
 	var r=d.get("radius",-1)
-	var p=interpolated(u)
 	var xy=screen_pos(u)
 	var structure=r>=0
-	var tint=MINT if u.side==0 else SCARLET
-	if hovered or selected:
-		var ring=shape(p,r+.46 if structure else .48 if u.kind in ["Cart","Ram","Rider"] else .339,structure)
-		draw_polyline(ring,Color("112016a1"),3.1,true)
-		draw_polyline(ring,tint,1.46,true)
-		if selected and structure and d.has("damage"):
-			var area=shape(p,d.reach)
-			for j in 32:
-				draw_line(area[j*2],area[j*2+1],Color("fff5cc9b"),1.49,true)
-		if selected and u.rally!=null:
-			var mark=stage.project(stage.surface.world(u.rally))
-			draw_dashed_line(xy,mark,Color("ffe9a988"),1.39,6.)
-			draw_line(mark,mark-Vector2(0,30),INK,3)
-			draw_colored_polygon(PackedVector2Array([mark-Vector2(0,30),mark+Vector2(17,-24),mark-Vector2(0,18)]),GOLD)
-	if selected or hovered or u.left>0 or u.hp<d.hp or u.kind=="Castle":
-		var offset=HEIGHTS[u.kind]*cos(stage.pitch)
+	if selected and u.rally!=null:
+		var mark=stage.project(stage.surface.world(u.rally))
+		draw_dashed_line(xy,mark,Color("ffe9a988"),1.39,6.)
+		draw_line(mark,mark-Vector2(0,30),INK,3)
+		draw_colored_polygon(PackedVector2Array([mark-Vector2(0,30),mark+Vector2(17,-24),mark-Vector2(0,18)]),GOLD)
+	if selected or hovered or u.left>0 or u.hp<d.hp:
+		var offset=(HEIGHTS[u.kind]+(1.36 if u.kind=="Castle" else .11 if structure else .0))*cos(stage.pitch)
 		if u.left>0:offset*=maxf(.44,1.-u.left/d.time)
 		var y=roundf(xy.y-offset*stage.pixels-7)
-		if not ui.VIEW.grow(64).has_point(Vector2(xy.x,y)):return
+		if not ui.VIEW.grow(60).has_point(Vector2(xy.x,y)):return
 		var w=88 if u.kind=="Castle" else 60 if structure else 34
 		var x=roundf(xy.x-w/2.)
 		var h=4 if structure else 3
@@ -163,17 +139,7 @@ func _draw():
 	if ui.placing!="" and ui.over_field():
 		var center=ui.cursor_cell()
 		var c=Vector2(center)
-		var size=DATA[ui.placing].radius+.5
 		var valid=game.placement(0,ui.placing,center)==""
-		var color=MINT if valid else SCARLET
-		for u in game.actors.values():
-			if u.side==0 and u.left<=0 and DATA[u.kind].has("radius"):
-				draw_polyline(shape(u.pos,8.+DATA[u.kind].radius),Color("f7d78399"),1.35,true)
-		for y in range(-3,4):
-			for x in range(-3,4):
-				draw_polyline(shape(c+Vector2(x,y),.5,true),Color("fffce432"),1.,true)
-		var footprint=shape(c,size,true)
-		draw_polyline(footprint,color,2.2,true)
 		if not valid:
 			var xy=stage.project(stage.surface.world(c,1.1))
 			for a in [-1,1]:

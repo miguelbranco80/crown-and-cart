@@ -106,7 +106,6 @@ func start():
 	stage.pitch=deg_to_rad(39)
 	zoom = 1.0
 	center_base()
-	field.animate(0.)
 	selected = [game.castles[0].id]
 	groups.clear()
 	drag = null
@@ -118,6 +117,7 @@ func start():
 	accumulator = 0
 	last_alarm = -100
 	tab = "Build"
+	field.animate(0.)
 	say("Your cart is collecting gold. Place a Hall to train troops.", 7)
 
 
@@ -211,7 +211,6 @@ func _process(delta):
 		accumulator -= Battle.DT
 		tick_game()
 	field.blend = accumulator / Battle.DT
-	field.animate(step)
 	var pan = Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
 	pan += Vector2(
 		int(Input.is_key_pressed(KEY_D)) - int(Input.is_key_pressed(KEY_A)),
@@ -223,6 +222,7 @@ func _process(delta):
 	align_camera()
 	var unit = field.pick(get_global_mouse_position()) if over_field() else null
 	hover = unit.id if unit else 0
+	field.animate(step)
 	field.queue_redraw()
 
 

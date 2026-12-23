@@ -4,7 +4,6 @@ render_mode cull_disabled;
 uniform sampler2D wear: repeat_disable,filter_linear;
 uniform bool prune=false;
 uniform bool clear_view=false;
-uniform bool spectral=false;
 void vertex(){
 	local=VERTEX;
 	ws=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -63,9 +62,6 @@ void fragment(){
 		glow=c*(0.58+0.11*sin(seconds*6.+ws.z*16.));
 	} else {
 		c*=0.84+0.32*grain_mix;
-	}
-	if(spectral){
-		c=mix(c,vec3(0.28,0.95,0.76),0.64);
 	}
 	ALBEDO=clear_view ? c : finish_color(c,ws.xz);
 	SPECULAR=spec;
