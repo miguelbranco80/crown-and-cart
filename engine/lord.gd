@@ -12,6 +12,8 @@ var level: int
 var next_wave: int
 var recruited := 0
 var raids := 0
+var scouts := {}
+const FLANK = [Vector2i(25,6),Vector2i(26,2),Vector2i(20,7),Vector2i(23,10)]
 
 func _init(difficulty=1,team=1):
 	side = team
@@ -28,10 +30,16 @@ func think(game):
 	for u in game.actors.values():
 		if u.side==side and u.kind in ["Bow","Pike","Rider","Ram"]:
 			army.append(u)
+	if level>0:
+		raid_mines(game,army)
+		if level==2 and keep.hp<game.DATA.Castle.hp*0.6 and not keep.repairing and game.gold[side]>200:
+			game.repair(keep)
 	if game.tick>=next_wave and army.size()>=5:
 		raids += 1
 		next_wave = game.tick+[1050,760,550][level]
 		for u in army:
+			if scouts.has(u.id):
+				continue
 			if u.kind=="Ram":
 				game.order([u],"attack",null,enemy.id)
 			else:
@@ -39,7 +47,7 @@ func think(game):
 				u.target = 0
 				u.goal = Vector2i(enemy.pos)
 	for u in army:
-		if u.mode=="guard" and u.pos.distance_to(keep.pos)>12:
+		if not scouts.has(u.id) and u.mode=="guard" and u.pos.distance_to(keep.pos)>12:
 			u.mode = "assault"
 			u.goal = Vector2i(enemy.pos)
 	var carts = game.find(side,"Cart").size()+keep.queue.size()
@@ -71,3 +79,36 @@ func think(game):
 			kind = "Pike"
 		if game.train(side,kind)=="":
 			recruited += 1
+
+# Route light cavalry past the main clash. The rival knows the geography,
+# but riders must get within sight before they can target a cart.
+func raid_mines(game,army):
+	for id in scouts.keys():
+		if not game.actors.has(id):
+			scouts.erase(id)
+	var flank = FLANK[game.land.index]
+	var mine = Vector2i(13,15)
+	if side==0:
+		flank = game.land.mirror(flank)
+		mine = game.land.mirror(mine)
+	for u in army:
+		if u.kind!="Rider":
+			continue
+		if not scouts.has(u.id):
+			if scouts.size()>=level or game.tick<next_wave-160 or u.mode!="guard":
+				continue
+			scouts[u.id] = "flank"
+			game.order([u],"move",flank)
+		if scouts[u.id]=="flank" and u.pos.distance_to(Vector2(flank))<1.2:
+			scouts[u.id] = "mine"
+			game.order([u],"march",mine)
+		if scouts[u.id]=="mine":
+			for cart in game.find(1-side,"Cart"):
+				if u.pos.distance_to(cart.pos)<8:
+					scouts[u.id] = "pursue"
+					game.order([u],"attack",null,cart.id)
+					break
+		if u.mode=="guard":
+			scouts.erase(u.id)
+			u.mode = "assault"
+			u.goal = game.land.homes[1-side]
