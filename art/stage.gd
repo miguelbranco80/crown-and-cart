@@ -7,6 +7,7 @@ const River=preload("res://art/river.gdshader")
 var cam=Camera3D.new()
 var sun=DirectionalLight3D.new()
 var surface
+var pasture
 var grain
 var mats={}
 var fixed=Node3D.new()
@@ -32,12 +33,12 @@ func _ready():
 	env.background_color=Color("1b292e")
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color("c8d9fb")
-	env.ambient_light_energy=0.54
+	env.ambient_light_energy=0.52
 	env.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
 	cam.environment=env
 	add_child(sun)
 	sun.light_color=Color("ffe5be")
-	sun.light_energy=0.94
+	sun.light_energy=0.85
 	sun.rotation_degrees=Vector3(-43,-58,0)
 	sun.shadow_enabled=true
 	sun.shadow_opacity=0.93
@@ -74,6 +75,8 @@ func start(source,mask):
 	fixed.add_child(earth)
 	if surface.land.index in [0,2]:
 		make_river()
+	pasture=preload("res://art/pasture.gd").new()
+	pasture.paint(self)
 
 func make_river():
 	var b=Kit.new()

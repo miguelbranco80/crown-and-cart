@@ -1,11 +1,17 @@
 shader_type spatial;
 render_mode cull_disabled;
 #include "res://art/weather.gdshaderinc"
+uniform sampler2D wear: repeat_disable,filter_linear;
+uniform bool prune=false;
 uniform bool clear_view=false;
 uniform bool spectral=false;
 void vertex(){
 	local=VERTEX;
 	ws=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	if(prune){
+		float trim=textureLod(wear,(MODEL_MATRIX[3].xz+0.5)/vec2(60.,40.),0.).g;
+		VERTEX.y-=smoothstep(.36,.67,trim)*1.3;
+	}
 	if(UV.x>5.5 && UV.x<6.5) {
 		VERTEX.x+=UV.y*(sin(seconds*1.83+ws.x+ws.z)*0.055+0.019*sin(seconds*3.83+ws.y*2.));
 	} else if(UV.x>6.5 && UV.x<7.5) {

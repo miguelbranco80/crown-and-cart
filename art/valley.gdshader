@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode specular_disabled;
 #include "res://art/weather.gdshaderinc"
+uniform sampler2D wear: repeat_disable,filter_linear;
 void vertex() {
 	ws=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
 	normal_ws=MODEL_NORMAL_MATRIX*NORMAL;
@@ -32,6 +33,9 @@ void fragment(){
 	c=mix(c,vec3(0.23,0.36,0.30),1.-smoothstep(-0.68,-0.16,ws.y));
 	c*=clamp(0.70+rough*0.34+fleck*0.26,0.55,1.38);
 	NORMAL=normalize(NORMAL+vec3(0.1*(fleck-0.5),0.11*(grass-0.5),0.0));
+	vec3 tread=texture(wear,(p+0.5)/vec2(60.,40.)).rgb;
+	c=mix(c,soil*(0.65+0.4*rough),smoothstep(0.05,0.50,tread.g+0.37*(rough-0.5)));
+	c*=1.-0.61*tread.r;
 	ALBEDO=finish_color(c,p);
 	ROUGHNESS=1.;
 }
