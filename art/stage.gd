@@ -77,6 +77,9 @@ func start(source,mask):
 		make_river()
 	pasture=preload("res://art/pasture.gd").new()
 	pasture.paint(self)
+	var spans=preload("res://art/crossings.gd").new()
+	spans.make(surface)
+	spans.attach(fixed,mats.model,"Crossings")
 
 func make_river():
 	var b=Kit.new()

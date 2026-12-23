@@ -8,6 +8,9 @@ func _init():
 		var land=Land.new(i)
 		var s=Surface.new(land)
 		var m=s.terrain_mesh()
+		var spans=preload("res://art/crossings.gd").new()
+		spans.make(s)
+		assert(spans.mesh().get_aabb().size.x>20.)
 		assert(m.get_aabb().size.y>1.0)
 		for p in land.terrain:
 			if land.terrain[p]=="bridge":assert(s.height(p)>0.0)
