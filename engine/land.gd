@@ -126,3 +126,19 @@ func next_step(pos: Vector2,goal: Vector2i,radius: int):
 				step = t
 				best = dist[t]
 	return Vector2(step)
+
+# Sample the line including corner crossings before skipping the shared route.
+func clear_line(a: Vector2,b: Vector2):
+	var n = ceili(a.distance_to(b)*2.5)
+	var prev = Vector2i(a.round())
+	for i in range(1,n+1):
+		var p = Vector2i(a.lerp(b,float(i)/n).round())
+		if p==prev:
+			continue
+		if not free_tile(p):
+			return false
+		if p.x!=prev.x and p.y!=prev.y:
+			if not free_tile(Vector2i(p.x,prev.y)) or not free_tile(Vector2i(prev.x,p.y)):
+				return false
+		prev = p
+	return true

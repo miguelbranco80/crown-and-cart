@@ -29,7 +29,7 @@ func spawn(kind,side,p,building=false):
 	var d = DATA[kind]
 	var u = {id=serial,kind=kind,side=side,pos=Vector2(p),hp=10.0 if building else float(d.hp),
 		left=float(d.time) if building else 0.0,queue=[],work=0.0,rally=null,
-		mode="harvest" if kind=="Cart" else "guard",goal=null,target=0,
+		mode="harvest" if kind=="Cart" else "guard",goal=null,target=0,column=null,
 		mine=null,cargo=0,loading=0.0,face=1-2*side,walking=false,hit=0.0,cool=0.0}
 	actors[serial] = u
 	if d.has("radius"):
@@ -133,7 +133,13 @@ func production(b):
 			events.append(["ready",unit])
 
 func travel(u,p,radius=-1):
-	var step = land.next_step(u.pos,p,radius)
+	var step
+	if radius<0 and u.pos.distance_squared_to(Vector2(p))<=49 and land.clear_line(u.pos,Vector2(p)):
+		step = Vector2(p)
+	elif u.column!=null and u.mode in ["move","march"] and u.target==0 and u.pos.distance_squared_to(Vector2(u.column))>36 and land.free_tile(u.column):
+		step = land.next_step(u.pos,u.column,-1)
+	else:
+		step = land.next_step(u.pos,p,radius)
 	var old = u.pos
 	u.pos = u.pos.move_toward(step,DT*DATA[u.kind].speed)
 	u.walking = u.pos!=old
@@ -200,8 +206,9 @@ func step():
 
 func order(units,mode,p=null,target=0):
 	var slots = []
+	var center = null
 	if mode in ["move","march"]:
-		var center = land.nearest(p)
+		center = land.nearest(p)
 		slots.append(center)
 		for r in range(1,12):
 			if slots.size()>=units.size():
@@ -215,6 +222,7 @@ func order(units,mode,p=null,target=0):
 				u.rally = land.nearest(p)
 			continue
 		u.mode = mode
+		u.column = center
 		u.target = target
 		u.goal = p
 		if not slots.is_empty():
@@ -279,6 +287,8 @@ func act(u):
 	var static_defense = d.has("radius")
 	if static_defense and (not d.has("damage") or u.cool>0):
 		return
+	if u.mode in ["march","move"] and not land.free_tile(u.goal):
+		u.goal = land.nearest(u.goal)
 	if u.mode=="move":
 		if travel(u,u.goal):
 			u.mode = "guard"
