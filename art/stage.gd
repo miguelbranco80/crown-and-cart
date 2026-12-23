@@ -1,0 +1,119 @@
+extends Node3D
+const Surface=preload("res://art/surface.gd")
+const Kit=preload("res://art/mesh.gd")
+const Valley=preload("res://art/valley.gdshader")
+const Model=preload("res://art/model.gdshader")
+const River=preload("res://art/river.gdshader")
+var cam=Camera3D.new()
+var sun=DirectionalLight3D.new()
+var surface
+var grain
+var mats={}
+var fixed=Node3D.new()
+var field
+var yaw=deg_to_rad(29)
+var pitch=deg_to_rad(39)
+var pixels=66.0
+var aim=Vector2.ZERO
+var center=Vector2(500,365)
+var right=Vector2.RIGHT
+var down=Vector2.DOWN
+
+func _ready():
+	add_child(fixed)
+	add_child(cam)
+	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
+	cam.keep_aspect=Camera3D.KEEP_HEIGHT
+	cam.near=0.1
+	cam.far=110.0
+	cam.current=true
+	var env=Environment.new()
+	env.background_mode=Environment.BG_COLOR
+	env.background_color=Color("1b292e")
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color=Color("c8d9fb")
+	env.ambient_light_energy=0.54
+	env.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
+	cam.environment=env
+	add_child(sun)
+	sun.light_color=Color("ffe5be")
+	sun.light_energy=0.94
+	sun.rotation_degrees=Vector3(-43,-58,0)
+	sun.shadow_enabled=true
+	sun.shadow_opacity=0.93
+	sun.shadow_bias=0.028
+	sun.shadow_normal_bias=0.78
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance=78
+	sun.light_angular_distance=0.85
+	var tex=FastNoiseLite.new()
+	tex.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	tex.frequency=0.093
+	tex.fractal_octaves=4
+	tex.seed=911
+	var img=tex.get_seamless_image(384,384)
+	img.generate_mipmaps()
+	grain=ImageTexture.create_from_image(img)
+
+func start(source,mask):
+	for child in fixed.get_children():
+		child.free()
+	surface=source
+	for pair in [["earth",Valley],["model",Model],["water",River],["ghost",Model]]:
+		var mat=ShaderMaterial.new()
+		mat.shader=pair[1]
+		mat.set_shader_parameter("grain",grain)
+		mat.set_shader_parameter("vision",mask)
+		mat.set_shader_parameter("season",float(surface.land.index))
+		mats[pair[0]]=mat
+	mats.ghost.set_shader_parameter("spectral",true)
+	var earth=MeshInstance3D.new()
+	earth.mesh=surface.terrain_mesh()
+	earth.material_override=mats.earth
+	earth.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fixed.add_child(earth)
+	if surface.land.index in [0,2]:
+		make_river()
+
+func make_river():
+	var b=Kit.new()
+	for j in range(-28,188):
+		for i in range(60,180):
+			var p=Vector2(i,j)/4.0
+			if surface.signed_water(p)>0.8:continue
+			var k=b.vertices.size()
+			for off in [Vector2.ZERO,Vector2.RIGHT,Vector2.DOWN,Vector2.ONE]:
+				var v=p+off*0.25
+				var bank=1.0-smoothstep(0.0,1.1,-surface.signed_water(v))
+				b.vertex(Vector3(v.x,Surface.BANK,v.y),Vector3.UP,Color(bank,0,0))
+			b.indices.append_array(PackedInt32Array([k,k+1,k+2,k+2,k+1,k+3]))
+	b.attach(fixed,mats.water,"River",false)
+
+func focus(pos:Vector2,zoom:float):
+	aim=pos
+	pixels=66.0*zoom
+	right=Vector2(cos(yaw),-sin(yaw))
+	down=Vector2(sin(yaw),cos(yaw))
+	var mid=pos+plane_delta(Vector2(640,360)-center)
+	cam.size=720.0/pixels
+	var dir=Vector3(down.x*cos(pitch),sin(pitch),down.y*cos(pitch))
+	cam.position=Vector3(mid.x,0,mid.y)+dir*44.0
+	cam.look_at(Vector3(mid.x,0,mid.y),Vector3.UP)
+
+func plane_delta(screen:Vector2):
+	return (right*screen.x+down*screen.y/sin(pitch))/pixels
+
+func project(v:Vector3):
+	var delta=Vector2(v.x,v.z)-aim
+	return center+Vector2(delta.dot(right),delta.dot(down)*sin(pitch)-v.y*cos(pitch))*pixels
+
+func pick_ground(screen:Vector2):
+	var flat=aim+plane_delta(screen-center)
+	var pos=flat
+	for i in 5:
+		pos=flat+down*surface.height(pos)/tan(pitch)
+	return pos
+
+func time(t):
+	for mat in mats.values():
+		mat.set_shader_parameter("seconds",t)
