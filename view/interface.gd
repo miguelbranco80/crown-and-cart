@@ -129,3 +129,187 @@ func _draw():
 	buttons.clear()
 	if ui.state=="menu":
 		menu()
+	else:
+		battle()
+	if ui.help:
+		guide()
+	elif ui.state in ["over","pause"]:
+		results()
+
+func minimap():
+	map_view(ui.game.land,1020,66,4)
+	draw_texture_rect(ui.field.fog,ui.MAP,false)
+	for u in ui.game.actors.values():
+		if ui.field.known(u):
+			var v = ui.MAP.position+(u.pos+Vector2.ONE/2)*4
+			var r = 5 if u.kind=="Castle" else 3 if ui.game.DATA[u.kind].has("radius") else 2
+			bar(v.x-r,v.y-r,2*r,2*r,Color("51beff") if u.side==0 else Color("ff634e"),WHITE if ui.selected.has(u.id) else INK)
+	var area = ui.VIEW.size/ui.TILE/ui.zoom*4
+	var center = ui.MAP.position+(ui.camera/ui.TILE+Vector2.ONE/2)*4
+	draw_rect(Rect2(center-area/2,area),WHITE,false,1.5)
+
+func card(kind,x,y):
+	var g = ui.game
+	var d = g.DATA[kind]
+	var rect = Rect2(x,y,116,55)
+	var hover = rect.has_point(mouse)
+	var locked = g.requirement(0,kind)!=""
+	var active = ui.placing==kind
+	bar(x,y,116,55,TEAL if hover or active else PANEL,GOLD if hover or active else TEAL)
+	cloth = BLUE
+	if d.has("radius"):
+		var s = 0.38 if kind=="Tower" else 0.32
+		draw_set_transform(Vector2(x+23,y+40),0,Vector2.ONE*s)
+		house(kind)
+	else:
+		draw_set_transform(Vector2(x+23,y+40),0,Vector2.ONE*0.68)
+		troop(kind)
+	draw_set_transform(Vector2.ZERO)
+	label(x+47,y+23,kind,16,FAINT if locked else WHITE)
+	oval(x+53,y+38,5,5,TRIM if locked else GOLD)
+	label(x+64,y+43,str(d.cost),14,FAINT if locked else GOLD)
+	buttons.append([rect,kind])
+	return hover
+
+func info():
+	var g = ui.game
+	var army = ui.selection()
+	box(1019,488,242,1,TRIM)
+	if not army:
+		label(1020,523,"No selection",20,WHITE,true)
+		label(1020,557,"Drag to select a group.",15,FAINT)
+		label(1020,583,"Right-click to give an order.",15,FAINT)
+		button(1020,619,240,37,"Select army   F","army")
+		return
+	var u = army[0]
+	var d = g.DATA[u.kind]
+	if army.size()==1:
+		label(1020,522,u.kind,22,WHITE,true)
+		label(1153,521,"%d / %d"%[ceili(u.hp),d.hp],15,MINT,false,107)
+		bar(1020,539,240,5,TEAL)
+		box(1020,539,240*u.hp/d.hp,5,MINT)
+		if u.left>0:
+			label(1020,579,"Building   %d s left"%ceili(u.left),16,GOLD)
+			return
+		if d.has("radius"):
+			if not u.queue.is_empty():
+				label(1020,577,"%s   •   %d in queue"%[u.queue[0],u.queue.size()],16,WHITE)
+				bar(1020,591,240,5,TEAL)
+				box(1020,591,240*u.work/g.DATA[u.queue[0]].time,5,GOLD)
+				button(1020,617,240,35,"Cancel last","cancel")
+			elif u.kind in ["Hall","Stable","Works","Castle"]:
+				label(1020,576,"Right-click to set a rally point.",15,FAINT)
+				button(1020,599,240,37,"Train troops","Train")
+			else:
+				draw_multiline_string(ThemeDB.fallback_font,Vector2(1020,577),d.info,0,240,15,-1,FAINT)
+			return
+		if u.kind=="Cart":
+			label(1020,579,"Load   %d / 75 gold"%u.cargo,16,GOLD)
+			button(1020,603,240,36,"Gather gold","harvest")
+			return
+		label(1020,575,"Damage   %d     Range   %.1f"%[d.damage,d.reach],15,FAINT)
+	else:
+		label(1020,522,"%d selected"%army.size(),20,WHITE,true)
+		var counts = {}
+		for a in army:
+			counts[a.kind] = counts.get(a.kind,0)+1
+		var names = []
+		for kind in counts:
+			names.append("%d %s"%[counts[kind],kind])
+		draw_multiline_string(ThemeDB.fallback_font,Vector2(1020,552),"   ".join(names),0,240,15,-1,FAINT)
+	button(1020,599,240,35,"Attack-move   Q","march",ui.marching)
+	button(1020,646,240,35,"Hold position   X","hold")
+
+func battle():
+	var g = ui.game
+	if ui.drag!=null:
+		var area = Rect2(ui.drag,mouse-ui.drag).abs()
+		draw_rect(area,Color(MINT,0.15))
+		draw_rect(area,MINT,false,1.5)
+	box(1000,0,280,720,NAVY)
+	box(1000,0,3,720,TRIM)
+	box(0,0,1280,50,NAVY)
+	box(0,48,1280,2,TRIM)
+	crown(32,24,0.62)
+	label(63,33,Land.TITLES[ui.map_id],21,WHITE,true)
+	oval(295,25,10,10,GOLD,true)
+	oval(295,25,6,6,Color("c38332"))
+	label(315,33,str(g.gold[0]),21,GOLD,true)
+	label(425,30,"UNITS",14,FAINT)
+	label(487,32,"%d / %d"%[g.population(0),g.capacity(0)],18,WHITE,true)
+	label(598,32,"%02d:%02d"%[g.tick/600,(g.tick/10)%60],18,WHITE)
+	button(691,9,75,30,str(ui.speed)+"x","speed")
+	button(780,9,94,30,"Army   F","army")
+	button(888,9,94,30,"Base   H","home")
+	button(1020,9,115,30,"Guide   F1","help")
+	button(1146,9,114,30,"Pause","pause")
+	minimap()
+	button(1020,245,116,36,"Build","Build",ui.tab=="Build")
+	button(1144,245,116,36,"Train","Train",ui.tab=="Train")
+	var items = g.Rules.BUILDINGS if ui.tab=="Build" else g.Rules.UNITS
+	var hovered = ""
+	for i in items.size():
+		if card(items[i],1020+i%2*124,294+floori(i/2.0)*64):
+			hovered = items[i]
+	info()
+	box(0,680,1000,40,NAVY)
+	box(0,680,1000,2,TRIM)
+	var message = "Drag to select    •    Right-click to order    •    WASD to pan    •    Wheel to zoom"
+	if ui.notice_time>0:
+		message = ui.notice
+	if ui.marching:
+		message = "Attack-move    •    Click a destination or right-click to cancel"
+	if ui.placing!="":
+		var reason = g.placement(0,ui.placing,ui.cursor_cell()) if ui.over_field() else ""
+		message = "Place "+ui.placing+"    •    "+("Click to build" if reason=="" else reason)+"    •    Right-click to cancel"
+	if ui.hover and g.actors.has(ui.hover) and ui.placing=="":
+		var u = g.actors[ui.hover]
+		message = ("Rival " if u.side==1 else "")+u.kind+"    •    "+g.DATA[u.kind].info
+	elif ui.over_field() and g.land.mines.has(ui.cursor_cell()):
+		message = "Gold mine    •    %d gold remaining    •    Right-click with a cart to gather"%g.land.mines[ui.cursor_cell()]
+	label(20,707,message,16,WHITE)
+	if hovered!="":
+		var d = g.DATA[hovered]
+		var need = g.requirement(0,hovered)
+		var y = mouse.y-48
+		bar(662,y,324,106,NAVY,GOLD)
+		label(679,y+28,"%s   •   %d gold   •   %d s"%[hovered,d.cost,d.time],17,GOLD,true)
+		draw_multiline_string(ThemeDB.fallback_font,Vector2(679,y+53),d.info,0,295,14,-1,WHITE)
+		label(679,y+94,need if need!="" else "Click to "+("place" if d.has("radius") else "queue"),14,Color("ff9c87") if need else MINT)
+
+func guide():
+	buttons.clear()
+	box(0,0,1280,720,Color("07141dcc"))
+	bar(205,62,870,596,NAVY,GOLD)
+	label(253,125,"Field guide",36,WHITE,true)
+	label(253,164,"You command the blue castle. Destroy the red castle to win.",19,GOLD)
+	var tips = [
+		["Build your base","Your cart hauls gold automatically. Place a Hall near your castle."],
+		["Grow your army","Use Train to queue troops. Farms feed 10 more units each."],
+		["Take the field","Drag over troops to select. Right-click ground to move or a foe to attack."],
+		["Break defenses","Pikes stop riders. Riders chase bows. Rams batter buildings."],
+		["Expand","Place depots near mines. Send carts to a mine with a right-click."],
+		["Manage production","Select a building to cancel the last unit or right-click to set a rally."],
+		["Move the camera","WASD, arrows or middle drag. Scroll to zoom. H returns home."],
+		["Give orders","Q then click to attack-move. X holds ground. F selects all fighters."],
+		["Groups","Shift-click adds to selection. Ctrl + 0–9 saves a group. Tap its number."],
+		["Time","Space pauses. Click the speed above the battlefield to change it."]
+	]
+	for i in tips.size():
+		label(253,212+i*37,tips[i][0],16,MINT)
+		label(435,212+i*37,tips[i][1],15,WHITE)
+	button(527,586,226,44,"Back","help",false,true)
+
+func results():
+	buttons.clear()
+	var paused = ui.state=="pause"
+	box(0,0,1280,720,Color("07141dcc"))
+	bar(395,125,490,470,NAVY,GOLD)
+	crown(640,186,1.25)
+	label(395,260,"Paused" if paused else "Victory" if ui.game.winner==0 else "Defeat",42,WHITE,true,490)
+	label(395,302,"%s   •   %s"%[Land.TITLES[ui.map_id],DIFFICULTIES[ui.level]],17,FAINT,false,490)
+	label(395,344,"%d gold hauled    •    %d enemies lost"%[ui.game.income[0],ui.game.kills[0]],17,GOLD,false,490)
+	if paused:
+		button(455,378,370,48,"Resume","pause",false,true)
+	button(455,448,370,45,"Restart" if paused else "Rematch","start",false,not paused)
+	button(455,514,370,44,"Skirmish menu","menu")
