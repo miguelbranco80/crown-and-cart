@@ -188,7 +188,13 @@ func info():
 		label(1153,521,"%d / %d"%[ceili(u.hp),d.hp],15,MINT,false,107)
 		bar(1020,539,240,5,TEAL)
 		box(1020,539,240*u.hp/d.hp,5,MINT)
+		if d.has("radius") and u.left==0:
+			if u.hp<d.hp:
+				button(1020,666,112,33,"Stop repair" if u.repairing else "Repair","repair",u.repairing)
+			if u.kind!="Castle":
+				button(1140,666,120,33,"Sell +%d"%g.refund(u),"sell")
 		if u.left>0:
+			button(1020,606,240,37,"Cancel +%d"%g.refund(u),"sell")
 			label(1020,579,"Building   %d s left"%ceili(u.left),16,GOLD)
 			return
 		if d.has("radius"):
@@ -262,7 +268,7 @@ func battle():
 	if ui.placing!="":
 		var reason = g.placement(0,ui.placing,ui.cursor_cell()) if ui.over_field() else ""
 		message = "Place "+ui.placing+"    •    "+("Click to build" if reason=="" else reason)+"    •    Right-click to cancel"
-	if ui.hover and g.actors.has(ui.hover) and ui.placing=="":
+	if ui.hover and g.actors.has(ui.hover) and ui.placing=="" and ui.notice_time<=0:
 		var u = g.actors[ui.hover]
 		message = ("Rival " if u.side==1 else "")+u.kind+"    •    "+g.DATA[u.kind].info
 	elif ui.over_field() and g.land.mines.has(ui.cursor_cell()):

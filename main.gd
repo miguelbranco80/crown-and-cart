@@ -199,6 +199,12 @@ func action(key):
 	elif key in Battle.Rules.UNITS:
 		var error = game.train(0,key,selected.front() if selected else 0)
 		say(key+" queued" if error=="" else error)
+	elif key=="sell" and selection():
+		if game.sell(selection()[0]):
+			selected.clear()
+			say("Structure removed. Gold returned.")
+	elif key=="repair" and selection():
+		game.repair(selection()[0])
 	elif key=="cancel" and selection():
 		game.cancel(selection()[0])
 	elif key=="march":
@@ -256,12 +262,16 @@ func select_at(e):
 	if not e.shift_pressed:
 		selected.clear()
 	if area.size.length()>6:
+		if selection() and game.DATA[selection()[0].kind].has("radius"):
+			selected.clear()
 		for u in game.actors.values():
 			if u.side==0 and u.kind in game.Rules.UNITS and area.has_point(board.to_global(field.screen_pos(u))) and u.id not in selected:
 				selected.append(u.id)
 	else:
 		var u = field.pick(board.to_local(e.position))
 		if u and u.side==0:
+			if game.DATA[u.kind].has("radius") or (selection() and game.DATA[selection()[0].kind].has("radius")):
+				selected.clear()
 			if u.id in selected:
 				selected.erase(u.id)
 			else:

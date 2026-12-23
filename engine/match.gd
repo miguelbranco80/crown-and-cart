@@ -28,7 +28,7 @@ func spawn(kind,side,p,building=false):
 	serial += 1
 	var d = DATA[kind]
 	var u = {id=serial,kind=kind,side=side,pos=Vector2(p),hp=10.0 if building else float(d.hp),
-		left=float(d.time) if building else 0.0,queue=[],work=0.0,rally=null,
+		left=float(d.time) if building else 0.0,queue=[],repairing=false,work=0.0,rally=null,
 		mode="harvest" if kind=="Cart" else "guard",goal=null,target=0,column=null,
 		mine=null,cargo=0,loading=0.0,face=1-2*side,walking=false,hit=0.0,cool=0.0}
 	actors[serial] = u
@@ -113,14 +113,19 @@ func cancel(site):
 			site.work = 0
 
 func production(b):
+	if b.repairing and tick%5==0 and gold[b.side]>=3:
+		gold[b.side] -= 3
+		b.hp = minf(DATA[b.kind].hp,b.hp+12)
+		if b.hp>=DATA[b.kind].hp:
+			b.repairing = false
 	if b.left>0:
 		var d = DATA[b.kind]
-		b.left = maxf(0,b.left-DT)
+		b.left = maxf(0,snappedf(b.left-DT,0.01))
 		b.hp = minf(d.hp,b.hp+DT*d.hp/d.time)
 		if b.left==0:
 			events.append(["ready",b])
 	elif not b.queue.is_empty():
-		b.work += DT
+		b.work = snappedf(b.work+DT,0.01)
 		var kind = b.queue.front()
 		if b.work>=DATA[kind].time:
 			var tile = Vector2i(b.pos)+Vector2i(0,DATA[b.kind].radius+1)
@@ -338,3 +343,25 @@ func separate():
 		if not buckets.has(cell):
 			buckets[cell] = []
 		buckets[cell].append(u)
+
+func refund(b):
+	if b.kind=="Castle" or not DATA[b.kind].has("radius"):
+		return 0
+	var d = DATA[b.kind]
+	return int(d.cost*0.8) if b.left>0 else floori(d.cost*0.5*b.hp/d.hp)
+
+func sell(b):
+	if b.kind=="Castle" or not DATA[b.kind].has("radius") or not actors.has(b.id):
+		return false
+	while not b.queue.is_empty():
+		cancel(b)
+	gold[b.side] += refund(b)
+	actors.erase(b.id)
+	land.block(Vector2i(b.pos),DATA[b.kind].radius,false)
+	return true
+
+func repair(b):
+	if b.left>0 or not DATA[b.kind].has("radius"):
+		return
+	if b.repairing or b.hp<DATA[b.kind].hp:
+		b.repairing = not b.repairing
