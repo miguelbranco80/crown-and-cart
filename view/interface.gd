@@ -304,7 +304,7 @@ func results():
 	buttons.clear()
 	var paused = ui.state=="pause"
 	box(0,0,1280,720,Color("07141dcc"))
-	bar(395,125,490,470,NAVY,GOLD)
+	bar(395,105,490,533,NAVY,GOLD)
 	crown(640,186,1.25)
 	label(395,260,"Paused" if paused else "Victory" if ui.game.winner==0 else "Defeat",42,WHITE,true,490)
 	label(395,302,"%s   •   %s"%[Land.TITLES[ui.map_id],DIFFICULTIES[ui.level]],17,FAINT,false,490)
@@ -313,3 +313,5 @@ func results():
 		button(455,378,370,48,"Resume","pause",false,true)
 	button(455,448,370,45,"Restart" if paused else "Rematch","start",false,not paused)
 	button(455,514,370,44,"Skirmish menu","menu")
+	button(455,580,175,34,"Music on" if ui.sound.music else "Music off","music")
+	button(650,580,175,34,"Sound on" if ui.sound.enabled else "Sound off","sound")
