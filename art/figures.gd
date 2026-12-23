@@ -161,3 +161,138 @@ func human(kind):
 		joint("pike","wrist-1",Vector3(-.016,-.171,.031))
 		shield()
 		joint("shield","wrist1",Vector3(.031,-.181,-.021))
+
+func horse(pulling):
+	var coat=Color("99502c") if pulling else Color("88401e")
+	var mane=Color("332021")
+	var socks=Color("e2cd99")
+	# The root is between the fore and hind hoof contacts, aligned to +Z.
+	var base=Vector3(0,.69,.518 if pulling else 0.)
+	oval(Vector3.ZERO,Vector3(.208,.213,.478),coat,12,8)
+	oval(Vector3(0,.026,-.314),Vector3(.224,.222,.244),coat,11,7)
+	oval(Vector3(0,.018,.277),Vector3(.199,.224,.204),coat,11,7)
+	for s in [-1,1]:
+		if not pulling:
+			var x=s*.215
+			quad(Vector3(x,-.176,-.336),Vector3(x,-.176,.202),Vector3(x,.067,.184),Vector3(x,.067,-.319),dye,.59)
+			tri(Vector3(x,-.17,-.336),Vector3(x,-.247,-.06),Vector3(x,-.17,.202),dye)
+			beam(Vector3(x,-.17,-.336),Vector3(x,-.247,-.06),.018,GILT)
+			beam(Vector3(x,-.247,-.06),Vector3(x,-.17,.202),.018,GILT)
+			oval(Vector3(s*.216,-.046,-.209),Vector3(.018,.073,.072),GILT,8,5)
+			oval(Vector3(s*.228,-.046,-.209),Vector3(.017,.049,.048),dye,8,5)
+		else:
+			rod(Vector3(.2*s,-.09,.26),Vector3(.185*s,.119,.26),.033,BLACK)
+			oval(Vector3(.196*s,.023,.26),Vector3(.025,.033,.036),GILT,7,5)
+	oval(Vector3(0,.19,-.025),Vector3(.198,.062,.234),LEATHER,10,6)
+	joint("horse","",base)
+	oval(Vector3.ZERO,Vector3(.16,.061,.172),POST,8,5)
+	joint("saddle","horse",Vector3(0,.246,-.032))
+	# Withers, arched neck, mane, head, bridle and reins move as one.
+	segment(Vector3.ZERO,Vector3(0,.335,.174),.181,.098,coat)
+	oval(Vector3(0,.157,.074),Vector3(.136,.22,.155),coat,10,6,0.,.85,Basis(X,.41))
+	for j in 6:
+		var p=Vector3(0,.097+j*.05,-.125+j*.042)
+		oval(p,Vector3(.068,.105,.078),mane,7,5,0.,.9,Basis(X,1.09))
+	oval(Vector3(0,.327,.233),Vector3(.112,.137,.173),coat,10,7,0.,.89,Basis(X,.41))
+	segment(Vector3(0,.369,.249),Vector3(0,.213,.46),.106,.079,coat.lightened(.073))
+	oval(Vector3(0,.207,.464),Vector3(.081,.078,.102),mane.lightened(.114),9,6)
+	segment(Vector3(0,.445,.27),Vector3(0,.285,.482),.027,.019,IVORY)
+	for s in [-1,1]:
+		segment(Vector3(s*.067,.407,.172),Vector3(s*.101,.568,.211),.047,.002,coat)
+		oval(Vector3(s*.098,.37,.3),Vector3(.018,.024,.023),BLACK,8,5)
+		oval(Vector3(s*.114,.38,.305),Vector3(.004,.007,.005),IVORY,5,3)
+		oval(Vector3(s*.059,.224,.516),Vector3(.019,.016,.021),BLACK,7,4)
+		var bit=Vector3(s*.094,.225,.418)
+		rod(Vector3(s*.104,.433,.202),bit,.012,BLACK,5)
+		oval(bit,Vector3.ONE*.024,GILT,7,4)
+		rod(bit,Vector3(.176*s,.137,-.12),.009,LEATHER,5)
+		rod(bit,Vector3(.171*s,.16,.049),.009,LEATHER,5)
+	beam(Vector3(-.083,.292,.451),Vector3(.083,.292,.451),.025,LEATHER)
+	joint("neck","horse",Vector3(0,.072,.249))
+	segment(Vector3.ZERO,Vector3(0,-.192,-.122),.039,.077,mane)
+	segment(Vector3(0,-.192,-.122),Vector3(0,-.535,-.184),.077,.03,mane)
+	joint("tail","horse",Vector3(0,.115,-.492))
+	# A forward bending knee on each foreleg, a reversed hock on each hind leg.
+	for i in 4:
+		var s=-1 if i%2==0 else 1
+		var rear=i>=2
+		var suffix=str(i)
+		var thick=.113 if rear else .089
+		oval(Vector3(0,-.062,0),Vector3(.075,.167,thick),coat,8,6)
+		segment(-U*.066,-U*.308,thick*.82,.041,coat)
+		oval(-U*.304,Vector3(.047,.064,.051),coat,8,4)
+		joint("upper"+suffix,"horse",Vector3(.128*s,-.008,-.324 if rear else .324))
+		segment(Vector3.ZERO,-U*.24,.038,.029,mane)
+		segment(-U*.209,-U*.282,.036,.036,socks)
+		joint("shin"+suffix,"upper"+suffix,-U*.304)
+		segment(Vector3.ZERO,Vector3(0,-.072,.027),.036,.044,socks)
+		taper(Vector3(0,-.116,.042),.061,.048,.069,BLACK,8)
+		joint("hoof"+suffix,"shin"+suffix,-U*.255)
+
+func vehicle(cart):
+	var z=-.514 if cart else 0.
+	var w=.574 if cart else .661
+	var length=.875 if cart else 1.196
+	detail=TIMBER
+	for j in range(7):
+		block(0,.214,-length*.43+j*length/7,w,.065,length*.137,CEDAR.darkened(.054*(j%3)))
+	for side in [-1,1]:
+		block(side*w*.4,.18,0,.069,.082,length+.08,POST)
+		if cart:
+			for j in range(4):
+				block(side*w*.5,.279+j*.068,0,.044,.062,length,ASH if j==3 else CEDAR)
+			block(0,.269,side*length*.49,w,.153,.052,CEDAR)
+			beam(Vector3(side*.279,.213,length*.46),Vector3(side*.233,.661,1.33),.045,POST)
+		else:
+			for j in [-1,1]:
+				block(side*w*.414,.21,j*.407,.067,.485,.065,POST)
+				beam(Vector3(side*w*.418,.517,j*.455),Vector3(side*w*.412,.271,j*.224),.052,CEDAR)
+	for k in [-1,1]:
+		rod(Vector3(-w*.641,.183,k*length*.339),Vector3(w*.641,.183,k*length*.339),.037,IRON)
+	if cart:
+		for j in 5:
+			block(-.229+j*.114,.46,0,.111,.166,length*.77,dye if j%2==0 else velvet)
+		# Ribbed linen canopy over the front of the wagon.
+		for i in 10:
+			var prev=Vector3(cos(i*PI/10.)*w*.528,.55+.263*sin(i*PI/10.),0)
+			var nxt=Vector3(cos((i+1)*PI/10.)*w*.528,.55+.263*sin((i+1)*PI/10.),0)
+			var front=Z*.381
+			detail=Vector2.ZERO
+			quad(prev,nxt,nxt+front,prev+front,IVORY)
+			rod(prev,nxt,.021,LEATHER,5)
+			rod(prev+front,nxt+front,.019,LEATHER,5)
+	else:
+		tent_roof(Vector3(0,.676,0),w*1.28,length*1.06,.253,.095,roof)
+		for i in [-1,1]:
+			block(i*.354,.533,0,.04,.167,1.142,dye)
+			beam(Vector3(i*.27,.693,-.55),Vector3(i*.27,.693,.55),.061,GILT)
+	joint("wagon","",Vector3(0,0,z))
+	for i in 4:
+		var side=1 if i%2==0 else -1
+		wheel(Vector3.ZERO,.165)
+		joint("wheel"+str(i),"wagon",Vector3(side*w*.593,.187,length*.339*(1 if i<2 else -1)))
+	if cart:
+		detail=METAL
+		for j in 11:
+			var p=Vector3((j%4-1.5)*.123,.484+rng.randf_range(.01,.093),-.104-floori(j/4)*.095)
+			oval(p,Vector3(.082,.088,.097),GILT,6,4,.217)
+		joint("load","wagon")
+	else:
+		detail=TIMBER
+		rod(-Z*.631,Z*.816,.102,CEDAR,12)
+		detail=METAL
+		for zz in [-.582,.555,.737]:
+			rod(Z*zz,Z*(zz+.099),.117,IRON,10)
+		rod(Z*.773,Z*.932,.145,CHAIN,10)
+		tapered_head()
+		joint("log","wagon",Vector3(0,.422,0))
+
+func tapered_head():
+	segment(Z*.92,Z*1.017,.117,.068,PLATE)
+
+func build_unit(kind,side):
+	heraldry(side)
+	if kind in ["Rider","Cart"]:horse(kind=="Cart")
+	if kind in ["Cart","Ram"]:vehicle(kind=="Cart")
+	else:human(kind)
+	return parts
