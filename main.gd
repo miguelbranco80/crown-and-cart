@@ -15,6 +15,8 @@ var preview = Land.new(0)
 var hud = Interface.new()
 var board = Node2D.new()
 var ground = Ground.new()
+var terrain_cache = SubViewport.new()
+var terrain_sprite = Sprite2D.new()
 var field = Field.new()
 var game
 var lord
@@ -39,7 +41,17 @@ var last_alarm = -100
 func _ready():
 	add_child(sound)
 	add_child(board)
-	board.add_child(ground)
+	# The terrain never moves within a match. Draw thousands of details once.
+	terrain_cache.size = Vector2i(TILE*Vector2(Land.SIZE))
+	terrain_cache.disable_3d = true
+	terrain_cache.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(terrain_cache)
+	terrain_cache.add_child(ground)
+	ground.position = TILE/2
+	terrain_sprite.texture = terrain_cache.get_texture()
+	terrain_sprite.centered = false
+	terrain_sprite.position = -TILE/2
+	board.add_child(terrain_sprite)
 	board.add_child(field)
 	board.hide()
 	field.ui = self
@@ -52,6 +64,7 @@ func start():
 	lord = Lord.new(level)
 	ground.land = game.land
 	ground.queue_redraw()
+	terrain_cache.render_target_update_mode = SubViewport.UPDATE_ONCE
 	field.game = game
 	field.previous.clear()
 	field.effects.clear()
@@ -211,6 +224,7 @@ func action(key):
 		placing = ""
 		marching = true
 	elif key=="hold":
+		marching = false
 		game.order(selection(),"hold")
 		say("Holding position")
 	elif key=="harvest":
@@ -218,6 +232,8 @@ func action(key):
 	elif key=="home":
 		center_base()
 	elif key=="army":
+		placing = ""
+		marching = false
 		selected.clear()
 		for u in game.actors.values():
 			if u.side==0 and u.kind in ["Pike","Bow","Rider","Ram"]:
@@ -330,7 +346,9 @@ func _input(e):
 		marching = false
 		return
 	if MAP.has_point(e.position):
-		if e.button_index==MOUSE_BUTTON_LEFT:
+		if e.button_index==MOUSE_BUTTON_LEFT and marching:
+			issue(map_pos(e.position))
+		elif e.button_index==MOUSE_BUTTON_LEFT:
 			camera = map_pos(e.position)
 			map_drag = true
 		elif e.button_index==MOUSE_BUTTON_RIGHT:

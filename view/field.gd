@@ -2,7 +2,7 @@ extends "res://view/miniatures.gd"
 const Ground = preload("res://view/ground.gd")
 const TILE = Ground.TILE
 const DATA = preload("res://engine/rules.gd").DATA
-const HEIGHTS = {"Castle":168,"Tower":99,"Hall":90,"Farm":90,"Depot":90,"Stable":90,"Works":102,"Rider":54,"Pike":47,"Bow":35,"Ram":38,"Cart":32}
+const HEIGHTS = {"Castle":219,"Tower":99,"Hall":90,"Farm":90,"Depot":90,"Stable":90,"Works":102,"Rider":54,"Pike":47,"Bow":35,"Ram":38,"Cart":32}
 var ui
 var game
 var effects = []
@@ -111,6 +111,9 @@ func piece(u):
 			flag(0,-21)
 		else:
 			house(u.kind)
+		if selected and d.has("damage") and u.left==0:
+			draw_set_transform(p,0,Vector2(1,TILE.y/TILE.x))
+			draw_arc(Vector2.ZERO,d.reach*TILE.x,0,TAU,96,Color("fff9ce70"),1.6,true)
 		if selected and u.rally!=null:
 			draw_set_transform(Vector2(u.rally)*TILE)
 			flag(0,0)
@@ -120,6 +123,9 @@ func piece(u):
 		draw_set_transform(p,0,Vector2(u.face,1))
 		troop(u.kind,u.walking,attack,u.cargo>0)
 	draw_set_transform(p)
+	if u.repairing:
+		box(-4,-42,8,24,Color("76fcad"))
+		box(-12,-34,24,8,Color("76fcad"))
 	if u.hit>0:
 		line(-9,-19,9,-5,WHITE,3)
 		line(-4,-4,4,-23,GOLD,2)
@@ -149,7 +155,7 @@ func _draw():
 	var pieces = game.actors.values()
 	pieces.sort_custom(func(a,b):return a.pos.y<b.pos.y)
 	for u in pieces:
-		if known(u):
+		if known(u) and ui.VIEW.grow(380).has_point(to_global(screen_pos(u))):
 			piece(u)
 	draw_set_transform(Vector2.ZERO)
 	for fx in effects:
@@ -174,9 +180,18 @@ func _draw():
 		var valid = game.placement(0,ui.placing,t)==""
 		var color = Color("8affe0") if valid else Color("ff6551")
 		var area = Rect2((Vector2(t)-Vector2.ONE*size)*TILE,TILE*size*2)
+		for offset in range(-5,7):
+			var center = Vector2(t)*TILE
+			var a = center+Vector2(offset-0.5,-5.5)*TILE
+			var b = center+Vector2(-5.5,offset-0.5)*TILE
+			draw_line(a,a+Vector2(0,11*TILE.y),Color("fff6da56"),1)
+			draw_line(b,b+Vector2(11*TILE.x,0),Color("fff6da56"),1)
 		draw_rect(area,Color(color,0.45))
 		draw_rect(area,color,false,3)
 		draw_set_transform(Vector2(t)*TILE)
 		cloth = BLUE
 		house(ui.placing)
 		draw_set_transform(Vector2.ZERO)
+		if not valid:
+			line(area.position.x,area.position.y,area.end.x,area.end.y,color,5)
+			line(area.position.x,area.end.y,area.end.x,area.position.y,color,5)
