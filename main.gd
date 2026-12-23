@@ -35,6 +35,10 @@ var help = false
 var tab = "Build"
 var sound = preload("res://view/sound.gd").new()
 var last_alarm = -100
+var photo=false
+var frozen=false
+const QUALITY=["Light","Balanced","High"]
+var quality=1 if OS.has_feature("web") else 2
 
 
 func _notification(what):
@@ -42,6 +46,7 @@ func _notification(what):
 		action("quit")
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == "battle":
 		state = "pause"
+		photo_mode(false)
 		map_drag = false
 		drag = null
 
@@ -57,10 +62,33 @@ func _ready():
 	field.ui = self
 	hud.ui = self
 	add_child(hud)
+	set_quality(quality)
+
+
+func set_quality(value):
+	quality=value
+	var viewport=get_viewport()
+	viewport.msaa_3d=Viewport.MSAA_2X if quality==2 else Viewport.MSAA_DISABLED
+	viewport.scaling_3d_scale=[.74,1.,1.][quality]
+	RenderingServer.directional_shadow_atlas_set_size([1024,2048,4096][quality],quality<2)
+
+
+func photo_mode(enabled):
+	photo=enabled
+	frozen=false
+	drag=null
+	map_drag=false
+	placing=""
+	marching=false
+	hud.visible=not enabled
+	field.visible=not enabled and state!="menu"
+	stage.center=Vector2(640,360) if enabled else Vector2(500,365)
+	align_camera()
 
 
 func start():
 	state = "battle"
+	photo_mode(false)
 	game = Battle.new(map_id)
 	lord = Lord.new(level)
 	if not surfaces.has(map_id):
@@ -104,7 +132,7 @@ func align_camera():
 
 
 func over_field():
-	return VIEW.has_point(get_global_mouse_position())
+	return not photo and VIEW.has_point(get_global_mouse_position())
 
 
 func cursor_cell():
@@ -163,6 +191,7 @@ func tick_game():
 				sound.play("coin", -22)
 	if game.winner >= 0:
 		state = "over"
+		photo_mode(false)
 		sound.play(74 if game.winner == 0 else 38, -7)
 		drag = null
 
@@ -175,13 +204,14 @@ func _process(delta):
 		return
 	if state != "battle" or help:
 		return
+	var step=0. if frozen else minf(delta,.25)*speed
 	notice_time -= delta
-	accumulator += minf(delta, 0.25) * speed
+	accumulator+=step
 	while accumulator >= Battle.DT and state == "battle":
 		accumulator -= Battle.DT
 		tick_game()
 	field.blend = accumulator / Battle.DT
-	field.animate(delta * speed)
+	field.animate(step)
 	var pan = Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
 	pan += Vector2(
 		int(Input.is_key_pressed(KEY_D)) - int(Input.is_key_pressed(KEY_A)),
@@ -198,7 +228,13 @@ func _process(delta):
 
 func action(key, batch = false):
 	sound.play("click")
-	if key == "music":
+	if key=="quality":
+		set_quality((quality+1)%QUALITY.size())
+		say("Graphics  ·  "+QUALITY[quality])
+	elif key=="photo":
+		state="battle"
+		photo_mode(true)
+	elif key == "music":
 		sound.music = not sound.music
 	elif key == "sound":
 		sound.enabled = not sound.enabled
@@ -287,7 +323,16 @@ func key_input(e):
 		if e.keycode in [KEY_ESCAPE, KEY_F1, KEY_ENTER]:
 			action("help")
 		return
-	if e.keycode == KEY_F1:
+	if e.keycode==KEY_F3:
+		action("quality")
+	elif state=="battle" and e.keycode==KEY_F2:
+		photo_mode(not photo)
+	elif photo and e.keycode in [KEY_ESCAPE,KEY_SPACE]:
+		if e.keycode==KEY_SPACE:frozen=not frozen
+		else:photo_mode(false)
+	elif photo and e.keycode not in [KEY_R,KEY_HOME,KEY_H]:
+		return
+	elif e.keycode == KEY_F1:
 		action("help")
 	elif state == "menu" and e.keycode == KEY_ENTER:
 		start()
@@ -399,6 +444,7 @@ func _input(e):
 		return
 	if not e is InputEventMouseButton:
 		return
+	if photo and e.button_index not in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:return
 	if e.button_index == MOUSE_BUTTON_LEFT:
 		if not e.pressed:
 			map_drag = false
@@ -415,7 +461,7 @@ func _input(e):
 		placing = ""
 		marching = false
 		return
-	if MAP.has_point(e.position):
+	if not photo and MAP.has_point(e.position):
 		if e.button_index == MOUSE_BUTTON_LEFT and marching:
 			issue(map_pos(e.position))
 		elif e.button_index == MOUSE_BUTTON_LEFT:
@@ -424,12 +470,12 @@ func _input(e):
 		elif e.button_index == MOUSE_BUTTON_RIGHT:
 			issue(map_pos(e.position))
 		return
-	if not VIEW.has_point(e.position):
+	if not photo and not VIEW.has_point(e.position):
 		return
 	var pos = stage.pick_ground(e.position)
 	match e.button_index:
 		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
-			zoom = clampf(zoom * (1.12 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1 / 1.12), 0.55, 2.42)
+			zoom = clampf(zoom * (1.12 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1 / 1.12), 0.55, 3.65 if photo else 2.42)
 			stage.focus(camera,zoom)
 			camera+=pos-stage.pick_ground(e.position)
 			align_camera()

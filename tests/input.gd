@@ -70,6 +70,17 @@ func run():
 	assert(app.camera.x > 26)
 	press(KEY_H)
 	assert(app.camera.x < 12)
+	press(KEY_F2)
+	assert(app.photo and not app.hud.visible and app.stage.center==Vector2(640,360))
+	press(KEY_SPACE)
+	tick=app.game.tick
+	app._process(.23)
+	assert(app.frozen and app.game.tick==tick)
+	press(KEY_ESCAPE)
+	assert(not app.photo and app.hud.visible and not app.frozen)
+	for i in [0,1,2]:
+		press(KEY_F3)
+		assert(app.quality==i)
 	press(KEY_F1)
 	assert(app.help)
 	press(KEY_ESCAPE)
