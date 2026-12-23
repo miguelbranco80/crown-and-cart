@@ -15,7 +15,7 @@ func run():
 		app.action("army")
 		assert(app.selected.size() == 3)
 		app.action("march")
-		app.issue(Vector2(26, 19) * app.TILE)
+		app.issue(Vector2(26, 19))
 		for t in 40:
 			app.tick_game()
 		assert(app.game.find(0, "Pike")[0].pos.x > 14)

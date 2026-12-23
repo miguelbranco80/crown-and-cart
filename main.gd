@@ -4,8 +4,8 @@ const Interface = preload("res://view/interface.gd")
 const Battle = preload("res://engine/match.gd")
 const Lord = preload("res://engine/lord.gd")
 const Field = preload("res://view/field.gd")
-const Ground = preload("res://view/ground.gd")
-const TILE = Ground.TILE
+const Stage = preload("res://art/stage.gd")
+const Surface = preload("res://art/surface.gd")
 const VIEW = Rect2(0, 50, 1000, 630)
 const MAP = Rect2(1020, 66, 240, 160)
 var state = "menu"
@@ -13,10 +13,8 @@ var map_id = 0
 var level = 1
 var preview = Land.new(0)
 var hud = Interface.new()
-var board = Node2D.new()
-var ground = Ground.new()
-var terrain_cache = SubViewport.new()
-var terrain_sprite = Sprite2D.new()
+var stage=Stage.new()
+var surfaces={}
 var field = Field.new()
 var game
 var lord
@@ -51,20 +49,11 @@ func _notification(what):
 func _ready():
 	get_tree().auto_accept_quit = false
 	add_child(sound)
-	add_child(board)
-	# The terrain never moves within a match. Draw thousands of details once.
-	terrain_cache.size = Vector2i(TILE * Vector2(Land.SIZE))
-	terrain_cache.disable_3d = true
-	terrain_cache.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	add_child(terrain_cache)
-	terrain_cache.add_child(ground)
-	ground.position = TILE / 2
-	terrain_sprite.texture = terrain_cache.get_texture()
-	terrain_sprite.centered = false
-	terrain_sprite.position = -TILE / 2
-	board.add_child(terrain_sprite)
-	board.add_child(field)
-	board.hide()
+	add_child(stage)
+	stage.hide()
+	add_child(field)
+	field.stage=stage
+	field.hide()
 	field.ui = self
 	hud.ui = self
 	add_child(hud)
@@ -74,17 +63,22 @@ func start():
 	state = "battle"
 	game = Battle.new(map_id)
 	lord = Lord.new(level)
-	ground.land = game.land
-	ground.queue_redraw()
-	terrain_cache.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if not surfaces.has(map_id):
+		surfaces[map_id]=Surface.new(game.land)
+	field.clock=0.
 	field.game = game
 	field.previous.clear()
 	field.effects.clear()
 	field.explored.clear()
 	field.sight()
-	board.show()
+	stage.start(surfaces[map_id],field.fog)
+	stage.show()
+	field.show()
+	stage.yaw=deg_to_rad(29)
+	stage.pitch=deg_to_rad(39)
 	zoom = 1.0
 	center_base()
+	field.animate(0.)
 	selected = [game.castles[0].id]
 	groups.clear()
 	drag = null
@@ -100,15 +94,13 @@ func start():
 
 
 func center_base():
-	camera = game.castles[0].pos * TILE + Vector2(92, -15)
+	camera = game.castles[0].pos+Vector2(1.13,-1.27)
 	align_camera()
 
 
 func align_camera():
-	var half = VIEW.size / zoom / 2
-	camera = camera.clamp(half - TILE / 2, TILE * (Vector2(Land.SIZE) - Vector2.ONE / 2) - half)
-	board.position = VIEW.get_center() - camera * zoom
-	board.scale = Vector2.ONE * zoom
+	camera = camera.clamp(Vector2.ZERO,Vector2(Land.SIZE)-Vector2.ONE)
+	stage.focus(camera,zoom)
 
 
 func over_field():
@@ -116,7 +108,7 @@ func over_field():
 
 
 func cursor_cell():
-	return Vector2i((board.get_local_mouse_position() / TILE).round())
+	return Vector2i(stage.pick_ground(get_global_mouse_position()).round())
 
 
 func say(value, duration = 3.0):
@@ -143,15 +135,15 @@ func tick_game():
 	var played_hit = false
 	for e in game.events:
 		var u = e[1]
-		var p = u.pos * TILE
+		var p = u.pos
 		if e[0] == "strike":
-			if not played_hit and VIEW.has_point(board.to_global(p)) and field.known(u):
+			if not played_hit and VIEW.has_point(stage.project(stage.surface.world(p))) and field.known(u):
 				sound.play(
 					"arrow" if game.DATA[u.kind].reach > 3 else "clash", -21, 0.86 + 0.05 * (u.id % 7)
 				)
 				played_hit = true
 			if game.DATA[u.kind].reach > 3 and (field.known(u) or field.known(e[2])):
-				field.add_effect("arrow", p - Vector2(0, 23), e[2].pos * TILE - Vector2(0, 10))
+				field.add_effect("arrow",p,e[2].pos)
 			if e[2].side == 0 and e[2].kind in ["Castle", "Cart"] and game.tick - last_alarm > 60:
 				last_alarm = game.tick
 				sound.play("alarm", -11)
@@ -160,7 +152,7 @@ func tick_game():
 			selected.erase(u.id)
 			if field.known(u):
 				field.add_effect("lost", p)
-				if VIEW.has_point(board.to_global(p)):
+				if VIEW.has_point(stage.project(stage.surface.world(p))):
 					sound.play("fall")
 		elif u.side == 0:
 			if e[0] == "ready":
@@ -192,9 +184,11 @@ func _process(delta):
 		int(Input.is_key_pressed(KEY_D)) - int(Input.is_key_pressed(KEY_A)),
 		int(Input.is_key_pressed(KEY_S)) - int(Input.is_key_pressed(KEY_W))
 	)
-	camera += pan.limit_length() * delta * 740 / zoom
+	if Input.is_key_pressed(KEY_Z):stage.yaw-=delta*1.42
+	if Input.is_key_pressed(KEY_C):stage.yaw+=delta*1.42
+	camera+=stage.plane_delta(pan.limit_length()*delta*725)
 	align_camera()
-	var unit = field.pick(board.get_local_mouse_position()) if over_field() else null
+	var unit = field.pick(get_global_mouse_position()) if over_field() else null
 	hover = unit.id if unit else 0
 	field.queue_redraw()
 
@@ -227,7 +221,8 @@ func action(key, batch = false):
 		start()
 	elif key == "menu":
 		state = "menu"
-		board.hide()
+		field.hide()
+		stage.hide()
 	elif key == "pause":
 		state = "pause" if state == "battle" else "battle"
 		drag = null
@@ -303,6 +298,10 @@ func key_input(e):
 					marching = false
 				else:
 					action("pause")
+			KEY_R:
+				stage.yaw=deg_to_rad(29)
+				stage.pitch=deg_to_rad(39)
+				zoom=1.
 			KEY_SPACE:
 				action("pause")
 			KEY_H, KEY_HOME:
@@ -336,12 +335,12 @@ func select_at(e):
 			if (
 				u.side == 0
 				and u.kind in game.Rules.UNITS
-				and area.has_point(board.to_global(field.screen_pos(u)))
+				and area.has_point(field.screen_pos(u))
 				and u.id not in selected
 			):
 				selected.append(u.id)
 	else:
-		var u = field.pick(board.to_local(e.position))
+		var u = field.pick(e.position)
 		if u and u.side == 0:
 			if (
 				game.DATA[u.kind].has("radius")
@@ -357,8 +356,8 @@ func select_at(e):
 
 
 func issue(pos):
-	var p = Vector2i((pos / TILE).round())
-	var unit = field.pick(pos)
+	var p=Vector2i(pos.round())
+	var unit=field.pick(stage.project(stage.surface.world(pos)))
 	var units = selection()
 	if units.is_empty():
 		say("Select your troops first")
@@ -379,7 +378,7 @@ func issue(pos):
 
 
 func map_pos(pos):
-	return ((pos - MAP.position) / 4.0 - Vector2.ONE / 2) * TILE
+	return ((pos - MAP.position) / 4.0 - Vector2.ONE / 2)
 
 
 func _input(e):
@@ -389,8 +388,11 @@ func _input(e):
 	if e is InputEventMouseMotion and state == "battle" and not help:
 		if map_drag:
 			camera = map_pos(e.position)
+		elif e.button_mask & MOUSE_BUTTON_MASK_MIDDLE and e.alt_pressed:
+			stage.yaw-=e.relative.x*.008
+			stage.pitch=clampf(stage.pitch+e.relative.y*.005,.49,1.1)
 		elif e.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
-			camera -= e.relative / zoom
+			camera-=stage.plane_delta(e.relative)
 		return
 	if not e is InputEventMouseButton:
 		return
@@ -421,17 +423,18 @@ func _input(e):
 		return
 	if not VIEW.has_point(e.position):
 		return
-	var pos = board.to_local(e.position)
+	var pos = stage.pick_ground(e.position)
 	match e.button_index:
 		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
-			zoom = clampf(zoom * (1.12 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1 / 1.12), 0.62, 1.6)
-			camera = pos - (e.position - VIEW.get_center()) / zoom
+			zoom = clampf(zoom * (1.12 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1 / 1.12), 0.55, 2.42)
+			stage.focus(camera,zoom)
+			camera+=pos-stage.pick_ground(e.position)
 			align_camera()
 		MOUSE_BUTTON_RIGHT:
 			issue(pos)
 		MOUSE_BUTTON_LEFT:
 			if placing != "":
-				var p = Vector2i((pos / TILE).round())
+				var p=Vector2i(pos.round())
 				var error = game.build(0, placing, p)
 				if error == "":
 					sound.play("build")

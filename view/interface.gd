@@ -195,9 +195,11 @@ func minimap():
 				Color("51beff") if u.side == 0 else Color("ff634e"),
 				WHITE if ui.selected.has(u.id) else INK
 			)
-	var area = ui.VIEW.size / ui.TILE / ui.zoom * 4
-	var center = ui.MAP.position + (ui.camera / ui.TILE + Vector2.ONE / 2) * 4
-	draw_rect(Rect2(center - area / 2, area), WHITE, false, 1.5)
+	var frame=PackedVector2Array()
+	for p in [ui.VIEW.position,Vector2(ui.VIEW.end.x,ui.VIEW.position.y),ui.VIEW.end,Vector2(ui.VIEW.position.x,ui.VIEW.end.y),ui.VIEW.position]:
+		var location=ui.camera+ui.stage.plane_delta(p-ui.VIEW.get_center())
+		frame.append(ui.MAP.position+(location.clamp(Vector2.ZERO,Vector2(60,40)))*4.)
+	draw_polyline(frame,WHITE,1.35,true)
 
 
 func card(kind, x, y):

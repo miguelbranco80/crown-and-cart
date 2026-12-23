@@ -1,0 +1,90 @@
+extends Node3D
+const Rules=preload("res://engine/rules.gd")
+const Models=preload("res://art/models.gd")
+var library=Models.new()
+var actors={}
+var rigs={}
+var mines={}
+var ghost
+var preview_type=""
+var stage
+var last_sites=[]
+
+func reset(scene):
+	for child in get_children():child.free()
+	actors.clear()
+	rigs.clear()
+	mines.clear()
+	last_sites=[]
+	ghost=null
+	preview_type=""
+	stage=scene
+	for tile in stage.surface.land.mines:
+		var mine=library.piece("Mine",0,stage.mats.model)
+		add_child(mine)
+		mine.position=stage.surface.world(tile)
+		mines[tile]=mine
+
+func place_ghost(kind,cell):
+	if preview_type!=kind:
+		if is_instance_valid(ghost):ghost.free()
+		ghost=null
+		preview_type=kind
+		if not kind.is_empty():
+			ghost=library.piece(kind,0,stage.mats.ghost)
+			add_child(ghost)
+			ghost.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if ghost:
+		ghost.position=stage.surface.world(cell)
+
+func sync(field,dt):
+	var g=field.game
+	var sites=[]
+	var visible_buildings=[]
+	for u in g.actors.values():
+		var knows=field.known(u)
+		if not knows and not actors.has(u.id):continue
+		var stats=Rules.DATA[u.kind]
+		var structure=stats.has("radius")
+		if not actors.has(u.id):
+			var model=library.piece(u.kind,u.side,stage.mats.model,u.id)
+			add_child(model)
+			actors[u.id]=model
+		var node=actors[u.id]
+		node.visible=knows
+		if rigs.has(u.id):rigs[u.id].visible=knows
+		if not knows:continue
+		var pos=field.interpolated(u)
+		node.position=stage.surface.world(pos)
+		if structure:
+			sites.append(u.id)
+			visible_buildings.append(u)
+			if u.left>0:
+				var rise=1.0-u.left/stats.time
+				if not rigs.has(u.id):
+					var rig=library.piece("Rig" if u.kind=="Tower" else "Scaffold",u.side,stage.mats.model)
+					add_child(rig)
+					rigs[u.id]=rig
+				var scaffold=rigs[u.id]
+				scaffold.position=node.position
+				scaffold.scale.y=.31+rise*.78
+				node.position.y-=node.mesh.get_aabb().size.y*(1.0-rise)*.85
+			elif rigs.has(u.id):
+				rigs[u.id].free()
+				rigs.erase(u.id)
+			if u.kind=="Farm":node.get_child(0).rotation.z=-field.clock*.942-.42
+		else:
+			var target=g.actors.get(u.target)
+			node.follow(u,pos,target.pos if target else null,field.clock,dt,stats.get("delay",0.))
+	for id in actors.keys():
+		if not g.actors.has(id):
+			actors[id].free()
+			actors.erase(id)
+			if rigs.has(id):
+				rigs[id].free()
+				rigs.erase(id)
+	for tile in mines:
+		if g.land.mines[tile]<=0:mines[tile].mesh=library.blueprint("Exhausted",0)
+	if last_sites!=sites:
+		stage.pasture.refresh(visible_buildings)
+		last_sites=sites
