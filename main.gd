@@ -142,8 +142,8 @@ func tick_game():
 					"arrow" if game.DATA[u.kind].reach > 3 else "clash", -21, 0.86 + 0.05 * (u.id % 7)
 				)
 				played_hit = true
-			if game.DATA[u.kind].reach > 3 and (field.known(u) or field.known(e[2])):
-				field.add_effect("arrow",p,e[2].pos)
+			if field.known(u) or field.known(e[2]):
+				stage.effects.strike(u,e[2])
 			if e[2].side == 0 and e[2].kind in ["Castle", "Cart"] and game.tick - last_alarm > 60:
 				last_alarm = game.tick
 				sound.play("alarm", -11)
@@ -151,7 +151,7 @@ func tick_game():
 		elif e[0] == "lost":
 			selected.erase(u.id)
 			if field.known(u):
-				field.add_effect("lost", p)
+				stage.company.retire(u)
 				if VIEW.has_point(stage.project(stage.surface.world(p))):
 					sound.play("fall")
 		elif u.side == 0:
@@ -170,6 +170,9 @@ func tick_game():
 func _process(delta):
 	hud.clock += delta
 	hud.queue_redraw()
+	if state == "over":
+		stage.effects.update(field,delta)
+		return
 	if state != "battle" or help:
 		return
 	notice_time -= delta

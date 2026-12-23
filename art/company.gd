@@ -38,6 +38,14 @@ func place_ghost(kind,cell):
 	if ghost:
 		ghost.position=stage.surface.world(cell)
 
+func retire(u):
+	if actors.has(u.id):
+		stage.effects.fall(actors[u.id],u.kind)
+		actors.erase(u.id)
+	if rigs.has(u.id):
+		rigs[u.id].free()
+		rigs.erase(u.id)
+
 func sync(field,dt):
 	var g=field.game
 	var sites=[]

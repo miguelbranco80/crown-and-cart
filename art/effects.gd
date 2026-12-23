@@ -1,0 +1,185 @@
+extends Node3D
+## The simulation reports confirmed hits. Tracers and impacts are replicas of
+## those events and never change health, targeting or the match clock.
+const Rules=preload("res://engine/rules.gd")
+const Kit=preload("res://art/mesh.gd")
+const Batch=preload("res://art/batch.gd")
+const Mist=preload("res://art/mist.gdshader")
+const Light=preload("res://art/sparks.gdshader")
+const U=Vector3.UP
+const FLASH=Color("ffca68")
+const SPARK=Color("fff7b4")
+const DUST=Color("ebd3ae")
+const SMOKE=Color("6b6568")
+const DETAIL=Rect2(-125,-120,1540,965)
+var stage
+var rng=RandomNumberGenerator.new()
+var mist
+var glow
+var shafts
+var shards
+var projectiles=[]
+var particles=[]
+var remains=[]
+var batches=[]
+
+func reset(world):
+	for child in get_children():child.free()
+	stage=world
+	rng.seed=443
+	projectiles.clear()
+	particles.clear()
+	remains.clear()
+	var cloud=ShaderMaterial.new()
+	cloud.shader=Mist
+	cloud.set_shader_parameter("grain",stage.grain)
+	var lights=ShaderMaterial.new()
+	lights.shader=Light
+	mist=Batch.new(self,cloud,QuadMesh.new(),1100)
+	glow=Batch.new(self,lights,QuadMesh.new(),900)
+	var arrow=Kit.new()
+	arrow.rod(Vector3(0,0,-.43),Vector3.ZERO,.014,Color("8a5630"),5)
+	arrow.rod(Vector3(0,0,-.07),Vector3(0,0,.05),.032,Color("d9efff"),5,.00001)
+	for i in 3:
+		var d=Vector3.RIGHT.rotated(Vector3.BACK,TAU*i/3.)
+		arrow.quad(Vector3(0,0,-.283),Vector3(0,0,-.416),d*.051+Vector3(0,0,-.49),d*.04+Vector3(0,0,-.35),Color("fff5da"))
+	shafts=Batch.new(self,stage.mats.model,arrow.mesh(),120)
+	var box=Kit.new()
+	box.box(Vector3.ZERO,Vector3(1,1,1),Color.WHITE)
+	shards=Batch.new(self,stage.mats.model,box.mesh(),400)
+	batches=[mist,glow,shafts,shards]
+
+func drift(speed:float):
+	var angle=rng.randf()*TAU
+	return Vector3(cos(angle),0,sin(angle))*speed
+
+func emit(kind,where,velocity,duration,size,tint,gravity=0.):
+	if particles.size()>=1500:return
+	particles.append({kind=kind,at=where,v=velocity,span=duration,age=0.,size=size,color=tint,g=gravity,seed=rng.randf()})
+
+func burst(p,strong=false):
+	emit("glint",p,Vector3.ZERO,.185,.97 if strong else .55,FLASH)
+	var scale=1.25 if strong else .74
+	for i in (17 if strong else 8):
+		var speed=drift(rng.randf_range(.75,3.35))+U*rng.randf_range(-.35,2.85)
+		emit("spark",p,speed*scale,rng.randf_range(.12,.34),rng.randf_range(.032,.078),SPARK.lerp(FLASH,rng.randf()),10.)
+	for i in (8 if strong else 2):
+		var velocity=drift(rng.randf_range(.49,1.17))+U*rng.randf_range(.24,1.46)
+		if strong:
+			emit("chip",p,velocity*1.42,.46,rng.randf_range(.036,.121),Color("a4835c").lightened(rng.randf_range(-.12,.32)),9.81)
+		emit("puff",p,velocity*.42,rng.randf_range(.34,.63),scale*rng.randf_range(.45,.72),Color(DUST,.415))
+
+func strike(u,v):
+	var distance=u.pos.distance_to(v.pos)
+	var dir=Vector3(v.pos.x-u.pos.x,0,v.pos.y-u.pos.y).normalized()
+	var wall=Rules.DATA[v.kind].get("radius",-1)
+	var depth=wall+.32 if wall>=0 else .16
+	var near_face=depth/maxf(.707,maxf(absf(dir.x),absf(dir.z)))
+	var offset=.65 if v.kind=="Rider" else .49
+	if wall>=0:offset=.73
+	var dest=stage.surface.world(v.pos,offset)-dir*near_face
+	if not DETAIL.grow(350).has_point(stage.project(dest)):return
+	var ranged=Rules.DATA[u.kind].reach>3
+	var radius=Rules.DATA[u.kind].get("radius",-1)
+	var height=.68 if radius<0 else (2.84 if radius>0 else 1.85)
+	var origin=stage.surface.world(u.pos,height)+dir*(radius+.11 if radius>=0 else .448)
+	if wall>=0 and ranged:dest.y+=.35
+	projectiles.append({
+		start=origin,finish=dest,elapsed=0.,span=clampf(distance*.064,.126,.46) if ranged else .064,
+		flying=ranged,hump=clampf(distance*.196,.33,1.41),heavy=u.kind=="Ram" or wall>=0
+	})
+
+func arc(f,t):
+	return f.start.lerp(f.finish,t)+U*(4.*t*(1.-t)*f.hump)
+
+func trajectories(dt):
+	for i in range(projectiles.size()-1,-1,-1):
+		var f=projectiles[i]
+		f.elapsed+=dt
+		if f.elapsed>=f.span:
+			burst(f.finish,f.heavy)
+			projectiles.remove_at(i)
+		elif f.flying:
+			var t=f.elapsed/f.span
+			var p=arc(f,t)
+			var back=arc(f,maxf(0.,t-.06))
+			var axis=Basis(Quaternion(Vector3.BACK,(p-back).normalized())) if p!=back else Basis.IDENTITY
+			shafts.put(p,axis,Color.WHITE)
+			for j in 5:
+				var tail=arc(f,maxf(0.,t-.06*(j+1)))
+				glow.streak(p,tail,.044,Color(SPARK,.71-j*.128))
+				p=tail
+
+func fall(node,kind):
+	var p=node.position
+	if not DETAIL.grow(180).has_point(stage.project(p)):
+		node.free()
+		return
+	node.reparent(self)
+	var wall=Rules.DATA[kind].get("radius",-1)
+	var collapse=wall>=0
+	var h=node.mesh.get_aabb().size.y if collapse else .72
+	remains.append({node=node,p=p,age=0.,span=2.4 if collapse else 3.56,
+		height=h,wall=collapse,dir=-1. if rng.randf()<.5 else 1.,size=wall+.56})
+	var scale=1.+.43*wall
+	for i in (24+wall*15 if collapse else 6):
+		var at=p+drift(rng.randf()*scale)+U*rng.randf_range(.07,.4*scale)
+		var d=drift(rng.randf_range(.1,1.42))
+		emit("puff",at,d*.6+U*.31,rng.randf_range(.84,2.06),scale*rng.randf_range(1.2,2.35),Color(DUST,.71))
+		if collapse:
+			emit("chip",at,d*1.57+U*rng.randf_range(2.36,5.74),1.26,rng.randf_range(.049,.185),Color("897463").lightened(rng.randf_range(-.11,.32)),9.81)
+
+func settle(dt):
+	for i in range(remains.size()-1,-1,-1):
+		var body=remains[i]
+		body.age+=dt
+		var t=body.age/body.span
+		var node=body.node
+		if t>=1.:
+			node.free()
+			remains.remove_at(i)
+			continue
+		if body.wall:
+			var drop=smoothstep(.01,.71,t)
+			node.position=body.p-U*drop*(body.height+.29)
+			node.rotation.z=body.dir*(.21*drop+.021*sin(t*51.))
+			if t<.61 and rng.randf()<dt*22.:
+				var p=body.p+drift(rng.randf_range(.26,body.size))
+				emit("puff",p,drift(.61)+U*rng.randf_range(.32,1.32),1.93,2.2,Color(SMOKE,.55))
+		else:
+			var tip=smoothstep(.0,.134,t)
+			node.rotation.z=body.dir*(tip*1.495+.09*sin(t*57.)*(1.-smoothstep(.14,.34,t)))
+			node.position=body.p+U*(tip*.106-smoothstep(.64,1.,t)*.59)
+			node.scale=Vector3.ONE*(1.-.96*smoothstep(.72,1.,t))
+
+func draw_particles(dt):
+	for i in range(particles.size()-1,-1,-1):
+		var a=particles[i]
+		var t=a.age/a.span
+		if t>=1.:
+			particles.remove_at(i)
+			continue
+		a.age+=dt
+		a.v.y-=a.g*dt
+		a.at+=a.v*dt
+		var p=a.at
+		var col=a.color
+		match a.kind:
+			"glint":
+				glow.puff(p,a.size*(.42+.84*t),Color(col,1.-t),1.)
+			"spark":
+				glow.streak(p,p-a.v*.058,a.size,Color(col,1.-t*t))
+				glow.puff(p,a.size*1.4,Color(col,.68*(1.-t)))
+			"puff":
+				mist.puff(p,a.size*(.36+t),Color(col,col.a*(1.-t)),1.,t,a.seed)
+			"chip":
+				var s=a.size
+				var rot=Basis(Vector3(.3,a.seed,.7).normalized(),a.age*13.2)
+				shards.put(p,rot.scaled_local(Vector3(s,s*.77,s*1.58)),col)
+
+func update(_field,dt):
+	for batch in batches:batch.begin(stage.cam)
+	draw_particles(dt)
+	trajectories(dt)
+	settle(dt)
+	for batch in batches:batch.end()

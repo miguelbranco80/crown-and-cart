@@ -8,6 +8,7 @@ var cam=Camera3D.new()
 var sun=DirectionalLight3D.new()
 var surface
 var pasture
+var effects=preload("res://art/effects.gd").new()
 var company=preload("res://art/company.gd").new()
 var grain
 var mats={}
@@ -24,6 +25,7 @@ var down=Vector2.DOWN
 func _ready():
 	add_child(fixed)
 	add_child(company)
+	add_child(effects)
 	add_child(cam)
 	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
 	cam.keep_aspect=Camera3D.KEEP_HEIGHT
@@ -83,6 +85,7 @@ func start(source,mask):
 	spans.make(surface)
 	spans.attach(fixed,mats.model,"Crossings")
 	company.reset(self)
+	effects.reset(self)
 
 func make_river():
 	var b=Kit.new()
