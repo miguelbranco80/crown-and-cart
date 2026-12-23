@@ -11,6 +11,10 @@ func _init():
 		assert(game.gold[0] == 590)
 		for t in 100:
 			game.step()
+			var wagon = game.find(0, "Cart")[0]
+			assert(not game.land.mines.has(Vector2i(wagon.pos.round())))
+			if wagon.loading > 0:
+				assert(game.land.field(wagon.mine, 0)[Vector2i(wagon.pos.round())] == 0)
 		assert(game.income[0] >= 75)
 		assert(game.income[1] >= 75)
 		assert(game.train(0, "Pike") == "")

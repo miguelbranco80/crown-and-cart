@@ -23,6 +23,7 @@ func reset(scene):
 		var mine=library.piece("Mine",0,stage.mats.model)
 		add_child(mine)
 		mine.position=stage.surface.world(tile)
+		mine.scale=Vector3(.765,.90,.765)
 		mines[tile]=mine
 
 func place_ghost(kind,cell):

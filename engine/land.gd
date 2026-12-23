@@ -57,7 +57,7 @@ func mirror(p):
 
 
 func free_tile(p):
-	return AREA.has_point(p) and terrain.get(p, "bridge") == "bridge" and not occupied.has(p)
+	return AREA.has_point(p) and terrain.get(p, "bridge") == "bridge" and not occupied.has(p) and not mines.has(p)
 
 
 func footprint(p, radius):

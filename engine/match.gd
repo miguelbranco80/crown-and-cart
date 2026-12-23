@@ -210,25 +210,27 @@ func harvest(u):
 		elif dest:
 			travel(u, Vector2i(dest.pos), DATA[dest.kind].radius)
 		return
-	if u.mine == null or land.mines.get(u.mine, 0) <= 0:
+	if u.mine == null or land.mines.get(u.mine, 0) <= 0 or not land.field(u.mine, 0).has(tile):
+		u.loading = 0.0
 		var best = INF
 		u.mine = null
 		for p in land.mines:
 			if land.mines[p] > 0:
-				var dist = land.field(p).get(tile, INF)
+				var dist = land.field(p, 0).get(tile, INF)
 				if dist < best:
 					best = dist
 					u.mine = p
 	if u.mine == null:
 		return
-	if tile == u.mine:
+	# Dock at an open loading bay on any side of the mine.
+	if land.field(u.mine, 0).get(tile, INF) == 0:
 		u.loading += DT
 		if u.loading >= 4:
 			u.loading = 0.0
 			u.cargo = mini(75, land.mines[u.mine])
 			land.mines[u.mine] -= u.cargo
 	else:
-		travel(u, u.mine)
+		travel(u, u.mine, 0)
 
 
 func step():

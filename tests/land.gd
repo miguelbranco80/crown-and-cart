@@ -11,7 +11,9 @@ func _init():
 		var field = land.field(goal, 2)
 		assert(field.has(start))
 		for p in land.mines:
-			assert(field.has(p), str(i, " ", p))
+			assert(not land.free_tile(p))
+			assert(land.field(p, 0).has(start), str(i, " ", p))
+			assert(land.field(p, 0).has(land.nearest(p)))
 		var pos = Vector2(start)
 		for n in 120:
 			pos = land.next_step(pos, goal, 2)

@@ -142,6 +142,11 @@ func follow(u,pos,goal,t,dt,delay):
 	var dist=motion.length() if grounded else 0.0
 	if not grounded:
 		rotation.y=(1.16 if u.side==0 else -1.94)
+	elif kind=="Cart" and u.mine!=null and u.loading>0. and not u.walking:
+		var bay=(pos-Vector2(u.mine)).orthogonal()
+		var direction=atan2(bay.x,bay.y)
+		if cos(direction-rotation.y)<0:direction+=PI
+		rotation.y=lerp_angle(rotation.y,direction,minf(1,dt*8.))
 	elif goal!=null and not u.walking:
 		var look=Vector2(goal)-pos
 		rotation.y=lerp_angle(rotation.y,atan2(look.x,look.y),minf(1,dt*14.))
