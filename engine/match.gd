@@ -300,6 +300,8 @@ func act(u):
 				strike(u,v)
 		elif not static_defense and u.mode!="hold":
 			travel(u,Vector2i(v.pos.round()),DATA[v.kind].get("radius",-1))
+	elif u.mode=="assault":
+		travel(u,u.goal,2)
 	elif u.mode=="march" and travel(u,u.goal):
 		u.mode = "guard"
 
