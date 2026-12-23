@@ -185,3 +185,137 @@ func stable():
 			block(.71*i,.09,.56+j*.151,.44,.245,.14,HAY)
 	standard(0,1.17,.205,.31,.46)
 	flags(-.82,1.68,-.5,.69)
+
+func wheel(p,r):
+	var x=Vector3.RIGHT
+	for i in 14:
+		var a=Vector3(cos(i*TAU/14),sin(i*TAU/14),0)
+		var b=Vector3(cos((i+1)*TAU/14),sin((i+1)*TAU/14),0)
+		detail=TIMBER
+		rod(p+a*r,p+b*r,r*.113,CEDAR,6)
+		if i%2==0:beam(p,p+a*r,r*.114,ASH)
+		detail=METAL
+		rod(p+a*r*1.087,p+b*r*1.087,r*.054,IRON,5)
+	rod(p-FORWARD*.068,p+FORWARD*.084,r*.2,IRON,8)
+	rod(p+FORWARD*.081,p+FORWARD*.106,r*.09,GILT,6)
+
+func works():
+	floor_pad()
+	var old=shift(Vector3(-.44,.063,-.33))
+	gable(1.39,1.52,1.18,.652,SLATE)
+	door_arch(0,0,.805,.8,.532)
+	frame=old
+	detail=STONE
+	block(.725,.036,-.185,.98,1.13,1.51,BLOCK)
+	for i in 2:
+		var p=Vector3(.748,1.11,-.623+i*.679)
+		taper(p,.428,.207,1.5-i*.44,Color("9e5940"),8)
+		taper(p+U*(1.43-i*.44),.282,.277,.184,SLATE,8)
+		taper(p+U*(1.614-i*.44),.198,.198,.012,NIGHT,8)
+	door_arch(.737,.076,.588,.547,.347)
+	detail=LIGHT
+	block(.736,.103,.679,.481,.351,.039,Color("ff7e16"))
+	detail=TIMBER
+	for i in range(3):
+		for j in 3-i:
+			var p=Vector3(.414+j*.225+i*.107,.211+i*.20,1.235)
+			rod(p,p-FORWARD*.443,.117,POST)
+			rod(p,p+FORWARD*.02,.089,ASH)
+	wheel(Vector3(-1,.466,.9),.334)
+	wheel(Vector3(-.577,.31,1.034),.198)
+	standard(-.456,1.489,.531,.367,.439)
+	flags(-.44,1.99,-.582,.529)
+
+func depot():
+	floor_pad()
+	var old=shift(Vector3(0,.05,-.63),PI/2)
+	gable(.91,2.29,.875,.569,TILE)
+	frame=old
+	detail=TIMBER
+	for x in [-1.14,1.14]:
+		block(x,0,.866,.089,1.269,.089,POST)
+		beam(Vector3(x,.88,.865),Vector3(x,.99,.53),.082,POST)
+		lantern(Vector3(x,.793,.971),.064)
+	for i in 11:
+		var x=-1.27+i*.231
+		var c=IVORY if i%2==0 else dye
+		var a=Vector3(x,1.055,.953)
+		var b=Vector3(.232,0,0)
+		var v=Vector3(0,.287,-1.247)
+		detail=Vector2.ZERO
+		quad(a,a+b,a+b+v,a+v,c)
+		quad(a-U*.113,a+b-U*.113,a+b,a,c)
+		tri(a-U*.113,a+b*.5-U*.206,a+b-U*.113,c)
+	crate(Vector3(-.852,.086,.351),.442)
+	crate(Vector3(-.849,.528,.351),.355)
+	crate(Vector3(-.55,.086,.93),.338)
+	barrel(Vector3(.904,.086,.494))
+	barrel(Vector3(.648,.086,.871),.18)
+	detail=TIMBER
+	block(.024,.091,.43,.866,.402,.352,POST)
+	block(.024,.461,.43,.922,.054,.428,ASH)
+	for i in 17:
+		var p=Vector3(-.339+(i%6)*.137,.529+rng.randf()*.04,.286+floori(i/6)*.14)
+		oval(p,Vector3.ONE*.075,TILE if i%4 else HAY,5,3)
+	flags(-.9,1.566,-.62,.62)
+
+func mine(full=true):
+	var gray=Color("7f7466")
+	detail=Vector2.ZERO
+	for i in 18:
+		var a=i*TAU/18
+		var p=Vector3(sin(a)*.72,.04,cos(a)*.52-.16)
+		var s=rng.randf_range(.26,.51)
+		if absf(p.x)<.34 and p.z>0:continue
+		oval(p,Vector3(s,s*(1.86-p.z),s),gray.lightened(rng.randf_range(-.11,.22)),7,4,.237)
+	oval(Vector3(0,.398,-.28),Vector3(.69,.66,.565),gray,9,5,.23)
+	detail=TIMBER
+	block(0,-.12,.348,.605,.75,.1,NIGHT)
+	for i in [-1,1]:
+		block(.312*i,-.11,.481,.119,.89,.157,POST)
+		beam(Vector3(.303*i,.389,.549),Vector3(.103*i,.669,.549),.066,CEDAR)
+	beam(Vector3(-.446,.719,.481),Vector3(.446,.719,.481),.134,ASH)
+	lantern(Vector3(.352,.614,.639))
+	for j in 4:
+		block(0,.001,.44+j*.144,.651,.031,.061,POST)
+	for i in [-1,1]:
+		block(i*.145,.024,.651,.03,.029,.767,SLATE)
+	if full:
+		detail=METAL
+		for i in 16:
+			var p=Vector3(.567+rng.randf_range(-.226,.184),.174,.598+rng.randf_range(-.096,.153))
+			oval(p,Vector3(.144,.148,.117),GILT,6,4,.255)
+		for i in 8:
+			var p=Vector3(-.314+rng.randf_range(-.15,.544),.958,.029)
+			oval(p,Vector3(.137,.178,.143),GILT,5,3,.363)
+	else:
+		beam(Vector3(-.35,.074,.643),Vector3(.379,.677,.643),.132,POST)
+
+func scaffold(width,h):
+	var r=width/2.
+	detail=TIMBER
+	for i in 4:
+		var prev=shift(Vector3.ZERO,i*PI/2)
+		block(-r,-.256,r,.073,h+.34,.073,POST)
+		for j in 3:
+			var y=j*h*.333
+			beam(Vector3(-r,y,r),Vector3(r,y,r),.074,ASH)
+			beam(Vector3(-r,y,r),Vector3(r,y+h*.333,r),.039,CEDAR)
+		block(0,h,r,.127+width,.05,.196,CEDAR)
+		frame=prev
+	flags(r,h,r,.469)
+	crate(Vector3(-r+.276,0,r-.24),.326)
+
+func build(kind,side):
+	heraldry(side)
+	match kind:
+		"Hall":hall()
+		"Farm":farm()
+		"Stable":stable()
+		"Works":works()
+		"Depot":depot()
+		"Mine":mine()
+		"Exhausted":mine(false)
+		"Sails":sails()
+		"Scaffold":scaffold(2.73,1.36)
+		"Rig":scaffold(.99,1.56)
