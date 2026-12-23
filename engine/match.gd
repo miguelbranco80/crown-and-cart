@@ -185,8 +185,144 @@ func step():
 		return
 	tick += 1
 	for u in actors.values():
+		if u.hp<=0 or winner>=0:
+			continue
 		u.walking = false
 		if DATA[u.kind].has("radius"):
 			production(u)
 		elif u.mode=="harvest":
 			harvest(u)
+		if u.hp>0 and u.left<=0 and (u.kind!="Cart" or u.mode=="move"):
+			act(u)
+		u.hit = maxf(0,u.hit-DT)
+		u.cool = maxf(0,u.cool-DT)
+	separate()
+
+func order(units,mode,p=null,target=0):
+	var slots = []
+	if mode in ["move","march"]:
+		var center = land.nearest(p)
+		slots.append(center)
+		for r in range(1,12):
+			if slots.size()>=units.size():
+				break
+			for t in land.cells(land.footprint(center,r)):
+				if t not in slots and land.free_tile(t):
+					slots.append(t)
+	for u in units:
+		if DATA[u.kind].has("radius"):
+			if p!=null:
+				u.rally = land.nearest(p)
+			continue
+		u.mode = mode
+		u.target = target
+		u.goal = p
+		if not slots.is_empty():
+			u.goal = slots.pop_front()
+		if u.kind=="Cart":
+			u.loading = 0
+			if mode=="harvest":
+				u.mine = p
+			elif mode=="attack":
+				u.mode = "guard"
+		elif mode=="harvest":
+			u.mode = "march"
+			u.goal = land.nearest(p)
+
+func distance(u,v):
+	var r = DATA[v.kind].get("radius",0)
+	return ((u.pos-v.pos).abs()-Vector2.ONE*r).max(Vector2.ZERO).length()
+
+func acquire(u,reach):
+	var best = INF
+	var choice = null
+	for v in actors.values():
+		if u.side==v.side or absf(u.pos.x-v.pos.x)>reach+2:
+			continue
+		var dist = distance(u,v)
+		if dist>reach:
+			continue
+		var score = dist
+		if DATA[v.kind].has("radius"):
+			score += -6 if u.kind=="Ram" else 2
+		if score<best:
+			choice = v
+			best = score
+	return choice
+
+func strike(u,v):
+	var d = DATA[u.kind]
+	var amount = d.damage
+	if u.kind=="Pike" and v.kind=="Rider":
+		amount *= 2
+	if u.kind=="Rider" and v.kind in ["Bow","Cart"]:
+		amount *= 1.5
+	if u.kind=="Ram" and not DATA[v.kind].has("radius"):
+		amount = 6
+	if d.reach>3 and (v.kind=="Ram" or DATA[v.kind].has("radius")):
+		amount *= 0.35
+	u.cool = d.delay
+	v.hp -= amount
+	v.hit = 0.38
+	events.append(["strike",u,v])
+	if v.hp<=0:
+		events.append(["lost",v])
+		kills[u.side] += 1
+		actors.erase(v.id)
+		if DATA[v.kind].has("radius"):
+			land.block(Vector2i(v.pos),DATA[v.kind].radius,false)
+		if v.kind=="Castle":
+			winner = u.side
+
+func act(u):
+	var d = DATA[u.kind]
+	var static_defense = d.has("radius")
+	if static_defense and (not d.has("damage") or u.cool>0):
+		return
+	if u.mode=="move":
+		if travel(u,u.goal):
+			u.mode = "guard"
+		return
+	var v = actors.get(u.target)
+	if v==null and u.mode=="attack":
+		u.mode = "guard"
+	if u.mode!="attack":
+		var reach = d.reach if static_defense or u.mode=="hold" else maxf(5,d.reach+0.6)
+		if v==null or distance(u,v)>reach+0.5 or (tick+u.id)%8==0:
+			v = acquire(u,reach)
+			u.target = v.id if v else 0
+	if v:
+		var dist = distance(u,v)
+		if dist<=d.reach:
+			if v.pos.x!=u.pos.x:
+				u.face = signf(v.pos.x-u.pos.x)
+			if u.cool<=0:
+				strike(u,v)
+		elif not static_defense and u.mode!="hold":
+			travel(u,Vector2i(v.pos.round()),DATA[v.kind].get("radius",-1))
+	elif u.mode=="march" and travel(u,u.goal):
+		u.mode = "guard"
+
+# Soft separation allows two columns to pass each other on a bridge.
+func separate():
+	var buckets = {}
+	for u in actors.values():
+		if DATA[u.kind].has("radius"):
+			continue
+		var cell = Vector2i(u.pos.floor())
+		for x in range(-1,2):
+			for y in range(-1,2):
+				for v in buckets.get(cell+Vector2i(x,y),[]):
+					var offset = u.pos-v.pos
+					if offset.length_squared()>=0.64:
+						continue
+					var push = offset.normalized()*(0.8-offset.length())*0.35
+					if push==Vector2.ZERO:
+						push = Vector2(0.12,0.08)
+					if land.free_tile(Vector2i((u.pos+push).round())):
+						u.pos += push
+					if land.free_tile(Vector2i((v.pos-push).round())):
+						v.pos -= push
+		if not buckets.has(cell):
+			buckets[cell] = []
+		buckets[cell].append(u)
