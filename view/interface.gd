@@ -267,8 +267,10 @@ func info():
 				box(1020, 591, 240 * u.work / g.DATA[u.queue[0]].time, 5, GOLD)
 				button(1020, 617, 240, 35, "Cancel last", "cancel")
 			elif u.kind in ["Hall", "Stable", "Works", "Castle"]:
-				label(1020, 576, "Right-click to set a rally point.", 15, FAINT)
-				button(1020, 599, 240, 37, "Train troops", "Train")
+				var castle = u.kind == "Castle"
+				var tip = "Right-click a mine for new carts." if castle else "Right-click to set a rally point."
+				label(1020, 576, tip, 15, FAINT)
+				button(1020, 599, 240, 37, "Train carts" if castle else "Train troops", "Train")
 			else:
 				draw_multiline_string(
 					ThemeDB.fallback_font, Vector2(1020, 577), d.info, 0, 240, 15, -1, FAINT

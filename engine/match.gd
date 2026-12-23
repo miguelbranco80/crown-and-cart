@@ -162,7 +162,9 @@ func production(b):
 			var unit = spawn(kind, b.side, land.nearest(tile))
 			b.queue.pop_front()
 			b.work = 0
-			if b.rally != null and kind != "Cart":
+			if b.rally != null and kind == "Cart":
+				unit.mine = b.rally
+			elif b.rally != null:
 				unit.mode = "march"
 				unit.goal = b.rally
 			events.append(["ready", unit])
@@ -263,8 +265,12 @@ func order(units, mode, p = null, target = 0):
 					slots.append(t)
 	for u in units:
 		if DATA[u.kind].has("radius"):
-			if p != null:
+			if u.kind == "Castle":
+				u.rally = p if land.mines.get(p, 0) > 0 else null
+			elif p != null and u.kind in ["Hall", "Stable", "Works"]:
 				u.rally = land.nearest(p)
+			continue
+		if u.kind == "Cart" and mode in ["march", "attack"]:
 			continue
 		u.mode = mode
 		u.column = center
@@ -276,8 +282,6 @@ func order(units, mode, p = null, target = 0):
 			u.loading = 0
 			if mode == "harvest":
 				u.mine = p
-			elif mode == "attack":
-				u.mode = "guard"
 		elif mode == "harvest":
 			u.mode = "march"
 			u.goal = land.nearest(p)

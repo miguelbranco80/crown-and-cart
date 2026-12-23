@@ -20,5 +20,16 @@ func _init():
 		for t in 60:
 			game.step()
 		assert(game.find(0, "Bow").size() == 2)
-	print("Construction, training and hauling passed")
+		var mine = Vector2i(7, 28)
+		game.order([game.castles[0]], "harvest", mine)
+		assert(game.train(0, "Cart") == "")
+		for t in 62:
+			game.step()
+		var cart = game.find(0, "Cart").back()
+		assert(cart.mine == mine)
+		game.order([cart, game.find(0, "Pike")[0]], "march", Vector2i(23, 18))
+		assert(cart.mode == "harvest" and cart.mine == mine)
+		game.order([game.castles[0]], "move", Vector2i(16, 15))
+		assert(game.castles[0].rally == null)
+	print("Construction, training, mine assignment and hauling passed")
 	quit()
