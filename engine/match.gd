@@ -6,105 +6,134 @@ const DT = 0.1
 var land
 var actors := {}
 var serial := 0
-var gold := [850,850]
-var income := [0,0]
-var kills := [0,0]
+var gold := [850, 850]
+var income := [0, 0]
+var kills := [0, 0]
 var castles := []
 var tick := 0
 var winner := -1
 var events := []
 
-func _init(which=0):
+
+func _init(which = 0):
 	land = Land.new(which)
 	for side in 2:
 		var home = land.homes[side]
-		var sign_x = 1-2*side
-		castles.append(spawn("Castle",side,home))
-		spawn("Cart",side,home+Vector2i(3,-2)*sign_x)
-		for offset in [Vector2i(4,1),Vector2i(4,2),Vector2i(3,3)]:
-			spawn("Bow" if offset.x==3 else "Pike",side,home+offset*sign_x)
+		var sign_x = 1 - 2 * side
+		castles.append(spawn("Castle", side, home))
+		spawn("Cart", side, home + Vector2i(3, -2) * sign_x)
+		for offset in [Vector2i(4, 1), Vector2i(4, 2), Vector2i(3, 3)]:
+			spawn("Bow" if offset.x == 3 else "Pike", side, home + offset * sign_x)
 
-func spawn(kind,side,p,building=false):
+
+func spawn(kind, side, p, building = false):
 	serial += 1
 	var d = DATA[kind]
-	var u = {id=serial,kind=kind,side=side,pos=Vector2(p),hp=10.0 if building else float(d.hp),
-		left=float(d.time) if building else 0.0,queue=[],repairing=false,work=0.0,rally=null,
-		mode="harvest" if kind=="Cart" else "guard",goal=null,target=0,column=null,
-		mine=null,cargo=0,loading=0.0,face=1-2*side,walking=false,hit=0.0,cool=0.0}
+	var u = {
+		id = serial,
+		kind = kind,
+		side = side,
+		pos = Vector2(p),
+		hp = 10.0 if building else float(d.hp),
+		left = float(d.time) if building else 0.0,
+		queue = [],
+		repairing = false,
+		work = 0.0,
+		rally = null,
+		mode = "harvest" if kind == "Cart" else "guard",
+		goal = null,
+		target = 0,
+		column = null,
+		mine = null,
+		cargo = 0,
+		loading = 0.0,
+		face = 1 - 2 * side,
+		walking = false,
+		hit = 0.0,
+		cool = 0.0
+	}
 	actors[serial] = u
 	if d.has("radius"):
-		land.block(p,d.radius,true)
+		land.block(p, d.radius, true)
 	return u
 
-func find(side,kind,ready=true):
+
+func find(side, kind, ready = true):
 	var found = []
 	for u in actors.values():
-		if u.side==side and u.kind==kind and (not ready or u.left<=0):
+		if u.side == side and u.kind == kind and (not ready or u.left <= 0):
 			found.append(u)
 	return found
+
 
 func population(side):
 	var count = 0
 	for u in actors.values():
-		if u.side==side:
+		if u.side == side:
 			count += u.queue.size() if DATA[u.kind].has("radius") else 1
 	return count
 
-func capacity(side):
-	return mini(60,12+10*find(side,"Farm").size())
 
-func requirement(side,kind):
+func capacity(side):
+	return mini(60, 12 + 10 * find(side, "Farm").size())
+
+
+func requirement(side, kind):
 	var d = DATA[kind]
-	var need = d.get("requires",d.get("from",""))
-	if need!="" and find(side,need).is_empty():
-		return "Needs "+need
-	if d.has("from") and population(side)>=capacity(side):
-		return "Unit limit" if capacity(side)==60 else "Build a farm"
-	if gold[side]<d.cost:
+	var need = d.get("requires", d.get("from", ""))
+	if need != "" and find(side, need).is_empty():
+		return "Needs " + need
+	if d.has("from") and population(side) >= capacity(side):
+		return "Unit limit" if capacity(side) == 60 else "Build a farm"
+	if gold[side] < d.cost:
 		return "Need %d gold" % d.cost
 	return ""
 
-func placement(side,kind,p):
+
+func placement(side, kind, p):
 	var radius = DATA[kind].radius
-	for t in land.cells(land.footprint(p,radius)):
+	for t in land.cells(land.footprint(p, radius)):
 		if not land.free_tile(t) or land.terrain.has(t) or land.mines.has(t):
 			return "Ground blocked"
 	var near = false
 	for u in actors.values():
-		var delta = (Vector2(p)-u.pos).abs()
-		var r = DATA[u.kind].get("radius",0)
-		if maxf(delta.x,delta.y) < radius+r+0.95:
+		var delta = (Vector2(p) - u.pos).abs()
+		var r = DATA[u.kind].get("radius", 0)
+		if maxf(delta.x, delta.y) < radius + r + 0.95:
 			return "Ground occupied"
-		if u.side==side and u.left<=0 and DATA[u.kind].has("radius") and delta.length()<=8+r:
+		if u.side == side and u.left <= 0 and DATA[u.kind].has("radius") and delta.length() <= 8 + r:
 			near = true
 	return "" if near else "Build closer to your base"
 
-func build(side,kind,p):
-	var error = requirement(side,kind)
-	if error=="":
-		error = placement(side,kind,p)
-	if error=="":
+
+func build(side, kind, p):
+	var error = requirement(side, kind)
+	if error == "":
+		error = placement(side, kind, p)
+	if error == "":
 		gold[side] -= DATA[kind].cost
-		spawn(kind,side,p,true)
+		spawn(kind, side, p, true)
 	return error
 
-func train(side,kind,preferred=0):
-	var error = requirement(side,kind)
-	if error!="":
+
+func train(side, kind, preferred = 0):
+	var error = requirement(side, kind)
+	if error != "":
 		return error
-	var sites = find(side,DATA[kind].from)
+	var sites = find(side, DATA[kind].from)
 	var site = sites[0]
 	for b in sites:
-		if b.id==preferred and b.queue.size()<5:
+		if b.id == preferred and b.queue.size() < 5:
 			site = b
 			break
-		if b.queue.size()<site.queue.size():
+		if b.queue.size() < site.queue.size():
 			site = b
-	if site.queue.size()>=5:
+	if site.queue.size() >= 5:
 		return "Queue full"
 	gold[side] -= DATA[kind].cost
 	site.queue.append(kind)
 	return ""
+
 
 func cancel(site):
 	if not site.queue.is_empty():
@@ -112,118 +141,129 @@ func cancel(site):
 		if site.queue.is_empty():
 			site.work = 0
 
+
 func production(b):
-	if b.repairing and tick%5==0 and gold[b.side]>=3:
+	if b.repairing and tick % 5 == 0 and gold[b.side] >= 3:
 		gold[b.side] -= 3
-		b.hp = minf(DATA[b.kind].hp,b.hp+12)
-		if b.hp>=DATA[b.kind].hp:
+		b.hp = minf(DATA[b.kind].hp, b.hp + 12)
+		if b.hp >= DATA[b.kind].hp:
 			b.repairing = false
-	if b.left>0:
+	if b.left > 0:
 		var d = DATA[b.kind]
-		b.left = maxf(0,snappedf(b.left-DT,0.01))
-		b.hp = minf(d.hp,b.hp+DT*d.hp/d.time)
-		if b.left==0:
-			events.append(["ready",b])
+		b.left = maxf(0, snappedf(b.left - DT, 0.01))
+		b.hp = minf(d.hp, b.hp + DT * d.hp / d.time)
+		if b.left == 0:
+			events.append(["ready", b])
 	elif not b.queue.is_empty():
-		b.work = snappedf(b.work+DT,0.01)
+		b.work = snappedf(b.work + DT, 0.01)
 		var kind = b.queue.front()
-		if b.work>=DATA[kind].time:
-			var tile = Vector2i(b.pos)+Vector2i(0,DATA[b.kind].radius+1)
-			var unit = spawn(kind,b.side,land.nearest(tile))
+		if b.work >= DATA[kind].time:
+			var tile = Vector2i(b.pos) + Vector2i(0, DATA[b.kind].radius + 1)
+			var unit = spawn(kind, b.side, land.nearest(tile))
 			b.queue.pop_front()
 			b.work = 0
-			if b.rally!=null and kind!="Cart":
+			if b.rally != null and kind != "Cart":
 				unit.mode = "march"
 				unit.goal = b.rally
-			events.append(["ready",unit])
+			events.append(["ready", unit])
 
-func travel(u,p,radius=-1):
+
+func travel(u, p, radius = -1):
 	var step
-	if radius<0 and u.pos.distance_squared_to(Vector2(p))<=49 and land.clear_line(u.pos,Vector2(p)):
+	if radius < 0 and u.pos.distance_squared_to(Vector2(p)) <= 49 and land.clear_line(u.pos, Vector2(p)):
 		step = Vector2(p)
-	elif u.column!=null and u.mode in ["move","march"] and u.target==0 and u.pos.distance_squared_to(Vector2(u.column))>36 and land.free_tile(u.column):
-		step = land.next_step(u.pos,u.column,-1)
+	elif (
+		u.column != null
+		and u.mode in ["move", "march"]
+		and u.target == 0
+		and u.pos.distance_squared_to(Vector2(u.column)) > 36
+		and land.free_tile(u.column)
+	):
+		step = land.next_step(u.pos, u.column, -1)
 	else:
-		step = land.next_step(u.pos,p,radius)
+		step = land.next_step(u.pos, p, radius)
 	var old = u.pos
-	u.pos = u.pos.move_toward(step,DT*DATA[u.kind].speed)
-	u.walking = u.pos!=old
-	if absf(u.pos.x-old.x)>0.01:
-		u.face = signf(u.pos.x-old.x)
-	return u.pos==step and (radius>=0 or step==Vector2(p))
+	u.pos = u.pos.move_toward(step, DT * DATA[u.kind].speed)
+	u.walking = u.pos != old
+	if absf(u.pos.x - old.x) > 0.01:
+		u.face = signf(u.pos.x - old.x)
+	return u.pos == step and (radius >= 0 or step == Vector2(p))
+
 
 func harvest(u):
 	var tile = Vector2i(u.pos.round())
-	if u.cargo>0:
+	if u.cargo > 0:
 		var best = INF
 		var dest = null
-		for b in [castles[u.side]]+find(u.side,"Depot"):
-			var dist = land.field(Vector2i(b.pos),DATA[b.kind].radius).get(tile,INF)
-			if dist<best:
+		for b in [castles[u.side]] + find(u.side, "Depot"):
+			var dist = land.field(Vector2i(b.pos), DATA[b.kind].radius).get(tile, INF)
+			if dist < best:
 				dest = b
 				best = dist
-		if best==0:
+		if best == 0:
 			gold[u.side] += u.cargo
 			income[u.side] += u.cargo
 			u.cargo = 0
-			events.append(["gold",u])
+			events.append(["gold", u])
 		elif dest:
-			travel(u,Vector2i(dest.pos),DATA[dest.kind].radius)
+			travel(u, Vector2i(dest.pos), DATA[dest.kind].radius)
 		return
-	if u.mine==null or land.mines.get(u.mine,0)<=0:
+	if u.mine == null or land.mines.get(u.mine, 0) <= 0:
 		var best = INF
 		u.mine = null
 		for p in land.mines:
-			if land.mines[p]>0:
-				var dist = land.field(p).get(tile,INF)
-				if dist<best:
+			if land.mines[p] > 0:
+				var dist = land.field(p).get(tile, INF)
+				if dist < best:
 					best = dist
 					u.mine = p
-	if u.mine==null:
+	if u.mine == null:
 		return
-	if tile==u.mine:
+	if tile == u.mine:
 		u.loading += DT
-		if u.loading>=4:
+		if u.loading >= 4:
 			u.loading = 0.0
-			u.cargo = mini(75,land.mines[u.mine])
+			u.cargo = mini(75, land.mines[u.mine])
 			land.mines[u.mine] -= u.cargo
 	else:
-		travel(u,u.mine)
+		travel(u, u.mine)
+
 
 func step():
 	events.clear()
-	if winner>=0:
+	if winner >= 0:
 		return
 	tick += 1
 	for u in actors.values():
-		if u.hp<=0 or winner>=0:
+		if u.hp <= 0 or winner >= 0:
 			continue
 		u.walking = false
 		if DATA[u.kind].has("radius"):
 			production(u)
-		elif u.mode=="harvest":
+		elif u.mode == "harvest":
 			harvest(u)
-		if u.hp>0 and u.left<=0 and (u.kind!="Cart" or u.mode=="move"):
+		if u.hp > 0 and u.left <= 0 and (u.kind != "Cart" or u.mode == "move"):
 			act(u)
-		u.hit = maxf(0,u.hit-DT)
-		u.cool = maxf(0,u.cool-DT)
+		u.hit = maxf(0, u.hit - DT)
+		u.cool = maxf(0, u.cool - DT)
 	separate()
 
-func order(units,mode,p=null,target=0):
+
+func order(units, mode, p = null, target = 0):
 	var slots = []
 	var center = null
-	if mode in ["move","march"]:
+	if mode in ["move", "march"]:
 		center = land.nearest(p)
 		slots.append(center)
-		for r in range(1,12):
-			if slots.size()>=units.size():
+		for r in range(1, 12):
+			if slots.size() >= units.size():
 				break
-			for t in land.cells(land.footprint(center,r)):
+			for t in land.cells(land.footprint(center, r)):
 				if t not in slots and land.free_tile(t):
 					slots.append(t)
 	for u in units:
 		if DATA[u.kind].has("radius"):
-			if p!=null:
+			if p != null:
 				u.rally = land.nearest(p)
 			continue
 		u.mode = mode
@@ -232,93 +272,98 @@ func order(units,mode,p=null,target=0):
 		u.goal = p
 		if not slots.is_empty():
 			u.goal = slots.pop_front()
-		if u.kind=="Cart":
+		if u.kind == "Cart":
 			u.loading = 0
-			if mode=="harvest":
+			if mode == "harvest":
 				u.mine = p
-			elif mode=="attack":
+			elif mode == "attack":
 				u.mode = "guard"
-		elif mode=="harvest":
+		elif mode == "harvest":
 			u.mode = "march"
 			u.goal = land.nearest(p)
 
-func distance(u,v):
-	var r = DATA[v.kind].get("radius",0)
-	return ((u.pos-v.pos).abs()-Vector2.ONE*r).max(Vector2.ZERO).length()
 
-func acquire(u,reach):
+func distance(u, v):
+	var r = DATA[v.kind].get("radius", 0)
+	return ((u.pos - v.pos).abs() - Vector2.ONE * r).max(Vector2.ZERO).length()
+
+
+func acquire(u, reach):
 	var best = INF
 	var choice = null
 	for v in actors.values():
-		if u.side==v.side or absf(u.pos.x-v.pos.x)>reach+2:
+		if u.side == v.side or absf(u.pos.x - v.pos.x) > reach + 2:
 			continue
-		var dist = distance(u,v)
-		if dist>reach:
+		var dist = distance(u, v)
+		if dist > reach:
 			continue
 		var score = dist
 		if DATA[v.kind].has("radius"):
-			score += -6 if u.kind=="Ram" else 2
-		if score<best:
+			score += -6 if u.kind == "Ram" else 2
+		if score < best:
 			choice = v
 			best = score
 	return choice
 
-func strike(u,v):
+
+func strike(u, v):
 	var d = DATA[u.kind]
 	var amount = d.damage
-	if u.kind=="Pike" and v.kind=="Rider":
+	if u.kind == "Pike" and v.kind == "Rider":
 		amount *= 2
-	if u.kind=="Rider" and v.kind in ["Bow","Cart"]:
+	if u.kind == "Rider" and v.kind in ["Bow", "Cart"]:
 		amount *= 1.5
-	if u.kind=="Ram" and not DATA[v.kind].has("radius"):
+	if u.kind == "Ram" and not DATA[v.kind].has("radius"):
 		amount = 6
-	if d.reach>3 and (v.kind=="Ram" or DATA[v.kind].has("radius")):
+	if d.reach > 3 and (v.kind == "Ram" or DATA[v.kind].has("radius")):
 		amount *= 0.35
 	u.cool = d.delay
 	v.hp -= amount
 	v.hit = 0.38
-	events.append(["strike",u,v])
-	if v.hp<=0:
-		events.append(["lost",v])
+	events.append(["strike", u, v])
+	if v.hp <= 0:
+		events.append(["lost", v])
 		kills[u.side] += 1
 		actors.erase(v.id)
 		if DATA[v.kind].has("radius"):
-			land.block(Vector2i(v.pos),DATA[v.kind].radius,false)
-		if v.kind=="Castle":
+			land.block(Vector2i(v.pos), DATA[v.kind].radius, false)
+		if v.kind == "Castle":
 			winner = u.side
+
 
 func act(u):
 	var d = DATA[u.kind]
 	var static_defense = d.has("radius")
-	if static_defense and (not d.has("damage") or u.cool>0):
+	if static_defense and (not d.has("damage") or u.cool > 0):
 		return
-	if u.mode in ["march","move"] and not land.free_tile(u.goal):
+	if u.mode in ["march", "move"] and not land.free_tile(u.goal):
 		u.goal = land.nearest(u.goal)
-	if u.mode=="move":
-		if travel(u,u.goal):
+	if u.mode == "move":
+		if travel(u, u.goal):
 			u.mode = "guard"
 		return
 	var v = actors.get(u.target)
-	if v==null and u.mode=="attack":
+	if v == null and u.mode == "attack":
 		u.mode = "guard"
-	if u.mode!="attack":
-		var reach = d.reach if static_defense or u.mode=="hold" else maxf(5,d.reach+0.6)
-		if v==null or distance(u,v)>reach+0.5 or (tick+u.id)%8==0:
-			v = acquire(u,reach)
+	if u.mode != "attack":
+		var reach = d.reach if static_defense or u.mode == "hold" else maxf(5, d.reach + 0.6)
+		if v == null or distance(u, v) > reach + 0.5 or (tick + u.id) % 8 == 0:
+			v = acquire(u, reach)
 			u.target = v.id if v else 0
 	if v:
-		var dist = distance(u,v)
-		if dist<=d.reach:
-			if v.pos.x!=u.pos.x:
-				u.face = signf(v.pos.x-u.pos.x)
-			if u.cool<=0:
-				strike(u,v)
-		elif not static_defense and u.mode!="hold":
-			travel(u,Vector2i(v.pos.round()),DATA[v.kind].get("radius",-1))
-	elif u.mode=="assault":
-		travel(u,u.goal,2)
-	elif u.mode=="march" and travel(u,u.goal):
+		var dist = distance(u, v)
+		if dist <= d.reach:
+			if v.pos.x != u.pos.x:
+				u.face = signf(v.pos.x - u.pos.x)
+			if u.cool <= 0:
+				strike(u, v)
+		elif not static_defense and u.mode != "hold":
+			travel(u, Vector2i(v.pos.round()), DATA[v.kind].get("radius", -1))
+	elif u.mode == "assault":
+		travel(u, u.goal, 2)
+	elif u.mode == "march" and travel(u, u.goal):
 		u.mode = "guard"
+
 
 # Soft separation allows two columns to pass each other on a bridge.
 func separate():
@@ -327,41 +372,44 @@ func separate():
 		if DATA[u.kind].has("radius"):
 			continue
 		var cell = Vector2i(u.pos.floor())
-		for x in range(-1,2):
-			for y in range(-1,2):
-				for v in buckets.get(cell+Vector2i(x,y),[]):
-					var offset = u.pos-v.pos
-					if offset.length_squared()>=0.64:
+		for x in range(-1, 2):
+			for y in range(-1, 2):
+				for v in buckets.get(cell + Vector2i(x, y), []):
+					var offset = u.pos - v.pos
+					if offset.length_squared() >= 0.64:
 						continue
-					var push = offset.normalized()*(0.8-offset.length())*0.35
-					if push==Vector2.ZERO:
-						push = Vector2(0.12,0.08)
-					if land.free_tile(Vector2i((u.pos+push).round())):
+					var push = offset.normalized() * (0.8 - offset.length()) * 0.35
+					if push == Vector2.ZERO:
+						push = Vector2(0.12, 0.08)
+					if land.free_tile(Vector2i((u.pos + push).round())):
 						u.pos += push
-					if land.free_tile(Vector2i((v.pos-push).round())):
+					if land.free_tile(Vector2i((v.pos - push).round())):
 						v.pos -= push
 		if not buckets.has(cell):
 			buckets[cell] = []
 		buckets[cell].append(u)
 
+
 func refund(b):
-	if b.kind=="Castle" or not DATA[b.kind].has("radius"):
+	if b.kind == "Castle" or not DATA[b.kind].has("radius"):
 		return 0
 	var d = DATA[b.kind]
-	return int(d.cost*0.8) if b.left>0 else floori(d.cost*0.5*b.hp/d.hp)
+	return int(d.cost * 0.8) if b.left > 0 else floori(d.cost * 0.5 * b.hp / d.hp)
+
 
 func sell(b):
-	if b.kind=="Castle" or not DATA[b.kind].has("radius") or not actors.has(b.id):
+	if b.kind == "Castle" or not DATA[b.kind].has("radius") or not actors.has(b.id):
 		return false
 	while not b.queue.is_empty():
 		cancel(b)
 	gold[b.side] += refund(b)
 	actors.erase(b.id)
-	land.block(Vector2i(b.pos),DATA[b.kind].radius,false)
+	land.block(Vector2i(b.pos), DATA[b.kind].radius, false)
 	return true
 
+
 func repair(b):
-	if b.left>0 or not DATA[b.kind].has("radius"):
+	if b.left > 0 or not DATA[b.kind].has("radius"):
 		return
-	if b.repairing or b.hp<DATA[b.kind].hp:
+	if b.repairing or b.hp < DATA[b.kind].hp:
 		b.repairing = not b.repairing

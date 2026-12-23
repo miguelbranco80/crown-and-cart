@@ -1,10 +1,12 @@
 extends SceneTree
 var app
 
+
 func _initialize():
 	call_deferred("run")
 
-func button(pos,index=MOUSE_BUTTON_LEFT,down=true,shift=false):
+
+func button(pos, index = MOUSE_BUTTON_LEFT, down = true, shift = false):
 	var e = InputEventMouseButton.new()
 	e.position = pos
 	e.pressed = down
@@ -12,69 +14,72 @@ func button(pos,index=MOUSE_BUTTON_LEFT,down=true,shift=false):
 	e.shift_pressed = shift
 	app._input(e)
 
-func click(pos,index=MOUSE_BUTTON_LEFT):
-	button(pos,index)
-	button(pos,index,false)
 
-func press(code,ctrl=false):
+func click(pos, index = MOUSE_BUTTON_LEFT):
+	button(pos, index)
+	button(pos, index, false)
+
+
+func press(code, ctrl = false):
 	var e = InputEventKey.new()
 	e.keycode = code
 	e.pressed = true
 	e.ctrl_pressed = ctrl
 	app._input(e)
 
+
 func run():
 	app = load("res://main.tscn").instantiate()
 	root.add_child(app)
 	await process_frame
 	await process_frame
-	click(Vector2(1050,623))
-	assert(app.state=="battle")
+	click(Vector2(1050, 623))
+	assert(app.state == "battle")
 	await process_frame
 	await process_frame
-	click(Vector2(1070,314))
-	assert(app.placing=="Hall")
-	click(Vector2(215,266))
-	assert(app.game.gold[0]==590)
-	assert(app.selection()[0].kind=="Hall")
+	click(Vector2(1070, 314))
+	assert(app.placing == "Hall")
+	click(Vector2(215, 266))
+	assert(app.game.gold[0] == 590)
+	assert(app.selection()[0].kind == "Hall")
 	for i in 82:
 		app.tick_game()
-	click(Vector2(1195,263))
+	click(Vector2(1195, 263))
 	await process_frame
 	await process_frame
-	click(Vector2(1070,315))
-	assert(app.selection()[0].queue==["Pike"])
-	button(Vector2(515,360))
-	button(Vector2(648,535),MOUSE_BUTTON_LEFT,false)
-	assert(app.selection().size()==3)
-	press(KEY_1,true)
-	click(Vector2(400,410))
-	assert(app.selection()[0].kind=="Castle")
+	click(Vector2(1070, 315))
+	assert(app.selection()[0].queue == ["Pike"])
+	button(Vector2(515, 360))
+	button(Vector2(648, 535), MOUSE_BUTTON_LEFT, false)
+	assert(app.selection().size() == 3)
+	press(KEY_1, true)
+	click(Vector2(400, 410))
+	assert(app.selection()[0].kind == "Castle")
 	press(KEY_1)
-	assert(app.selection().size()==3)
+	assert(app.selection().size() == 3)
 	press(KEY_Q)
-	click(Vector2(865,310))
-	assert(app.selection()[0].mode=="march")
+	click(Vector2(865, 310))
+	assert(app.selection()[0].mode == "march")
 	press(KEY_SPACE)
-	assert(app.state=="pause")
+	assert(app.state == "pause")
 	var tick = app.game.tick
 	await process_frame
-	assert(app.game.tick==tick)
+	assert(app.game.tick == tick)
 	press(KEY_SPACE)
-	click(Vector2(1140,146))
-	assert(app.camera.x>1300)
+	click(Vector2(1140, 146))
+	assert(app.camera.x > 1300)
 	press(KEY_H)
-	assert(app.camera.x<650)
+	assert(app.camera.x < 650)
 	press(KEY_F1)
 	assert(app.help)
 	press(KEY_ESCAPE)
 	assert(not app.help)
 	app.game.winner = 0
 	app.tick_game()
-	assert(app.state=="over")
+	assert(app.state == "over")
 	await process_frame
 	await process_frame
-	click(Vector2(650,470))
-	assert(app.state=="battle" and app.game.winner==-1)
+	click(Vector2(650, 470))
+	assert(app.state == "battle" and app.game.winner == -1)
 	print("Mouse, keyboard, grouping and rematch passed")
 	quit()

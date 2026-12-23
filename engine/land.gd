@@ -1,6 +1,6 @@
 extends RefCounted
 
-const SIZE = Vector2i(60,40)
+const SIZE = Vector2i(60, 40)
 const AREA = Rect2i(Vector2i.ZERO, SIZE)
 const TITLES = ["Three Fords", "The Wolf's Pass", "Ambermere", "The Long March"]
 const NOTES = [
@@ -9,89 +9,97 @@ const NOTES = [
 	"A deep lake divides two rich mining roads.",
 	"Open country rewards cavalry and wide formations."
 ]
-const DIRS = [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]
+const DIRS = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
 var terrain := {}
 var occupied := {}
 var routes := {}
 var mines := {}
-var homes := [Vector2i(8,20),Vector2i(51,19)]
+var homes := [Vector2i(8, 20), Vector2i(51, 19)]
 var index: int
+
 
 func _init(which: int):
 	index = which
 	for x in SIZE.x:
 		for y in SIZE.y:
-			var p = Vector2i(x,y)
-			var d = Vector2(p) - Vector2(29.5,19.5)
+			var p = Vector2i(x, y)
+			var d = Vector2(p) - Vector2(29.5, 19.5)
 			match which:
 				0:
-					if absf(d.x-2.4*sin(d.y*0.25)) < 2.1:
-						terrain[p] = "bridge" if y in [6,7,18,19,20,21,32,33] else "water"
+					if absf(d.x - 2.4 * sin(d.y * 0.25)) < 2.1:
+						terrain[p] = "bridge" if y in [6, 7, 18, 19, 20, 21, 32, 33] else "water"
 				1:
-					if absf(d.x) < 2.4+sin(y*1.5) and absf(d.y)>2 and absf(d.y)<16:
+					if absf(d.x) < 2.4 + sin(y * 1.5) and absf(d.y) > 2 and absf(d.y) < 16:
 						terrain[p] = "rock"
 				2:
-					if (d/Vector2(11,10)).length() < 1+sin(x+y)*0.04:
+					if (d / Vector2(11, 10)).length() < 1 + sin(x + y) * 0.04:
 						terrain[p] = "water"
 				3:
-					if absf(d.x)<6 and absf(d.y)>14:
+					if absf(d.x) < 6 and absf(d.y) > 14:
 						terrain[p] = "rock"
-	var woods = [Vector2i(3,10),Vector2i(14,31),Vector2i(20,14),Vector2i(24,3),Vector2i(6,37)]
+	var woods = [Vector2i(3, 10), Vector2i(14, 31), Vector2i(20, 14), Vector2i(24, 3), Vector2i(6, 37)]
 	if which == 3:
-		woods = [Vector2i(12,4),Vector2i(15,35),Vector2i(2,26)]
+		woods = [Vector2i(12, 4), Vector2i(15, 35), Vector2i(2, 26)]
 	for tree in woods:
-		for x in range(-3,4):
-			for y in range(-2,3):
-				var p = tree + Vector2i(x,y)
-				if x*x+y*y*2 <= 6+(x+y*3)%4 and AREA.has_point(p) and not terrain.has(p):
+		for x in range(-3, 4):
+			for y in range(-2, 3):
+				var p = tree + Vector2i(x, y)
+				if x * x + y * y * 2 <= 6 + (x + y * 3) % 4 and AREA.has_point(p) and not terrain.has(p):
 					terrain[p] = "pine"
 					terrain[mirror(p)] = "pine"
-	for p in [Vector2i(13,15),Vector2i(7,28),Vector2i(22,7),Vector2i(21,32)]:
+	for p in [Vector2i(13, 15), Vector2i(7, 28), Vector2i(22, 7), Vector2i(21, 32)]:
 		mines[p] = 4500
 		mines[mirror(p)] = 4500
 
+
 func mirror(p):
-	return SIZE-Vector2i.ONE-p
+	return SIZE - Vector2i.ONE - p
+
 
 func free_tile(p):
-	return AREA.has_point(p) and terrain.get(p,"bridge") == "bridge" and not occupied.has(p)
+	return AREA.has_point(p) and terrain.get(p, "bridge") == "bridge" and not occupied.has(p)
+
 
 func footprint(p, radius):
-	return Rect2i(p-Vector2i.ONE*radius, Vector2i.ONE*(2*radius+1))
+	return Rect2i(p - Vector2i.ONE * radius, Vector2i.ONE * (2 * radius + 1))
+
 
 func cells(rect):
 	var result = []
-	for y in range(rect.position.y,rect.end.y):
-		for x in range(rect.position.x,rect.end.x):
-			result.append(Vector2i(x,y))
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			result.append(Vector2i(x, y))
 	return result
 
-func block(p,radius,value):
-	for t in cells(footprint(p,radius)):
+
+func block(p, radius, value):
+	for t in cells(footprint(p, radius)):
 		if value:
 			occupied[t] = true
 		else:
 			occupied.erase(t)
 	routes.clear()
 
+
 func nearest(p):
-	p = p.clamp(Vector2i.ZERO,SIZE-Vector2i.ONE)
+	p = p.clamp(Vector2i.ZERO, SIZE - Vector2i.ONE)
 	if free_tile(p):
 		return p
-	for radius in range(1,SIZE.x):
-		for t in cells(footprint(p,radius)):
+	for radius in range(1, SIZE.x):
+		for t in cells(footprint(p, radius)):
 			if free_tile(t):
 				return t
 	return p
 
+
 # Shared reverse flood. A building target seeds all open sides of its footprint.
 func field(goal: Vector2i, radius: int = -1):
-	var key = Vector3i(goal.x,goal.y,radius)
+	var key = Vector3i(goal.x, goal.y, radius)
 	if routes.has(key):
 		return routes[key]
 	var queue = []
 	var distances = {}
-	for p in cells(footprint(goal,radius+1)):
+	for p in cells(footprint(goal, radius + 1)):
 		if free_tile(p):
 			queue.append(p)
 			distances[p] = 0
@@ -100,45 +108,47 @@ func field(goal: Vector2i, radius: int = -1):
 		var p = queue[i]
 		i += 1
 		for dir in DIRS:
-			var t = p+dir
+			var t = p + dir
 			if not distances.has(t) and free_tile(t):
-				distances[t] = distances[p]+1
+				distances[t] = distances[p] + 1
 				queue.append(t)
 	if routes.size() >= 64:
 		routes.erase(routes.keys()[0])
 	routes[key] = distances
 	return distances
 
-func next_step(pos: Vector2,goal: Vector2i,radius: int):
+
+func next_step(pos: Vector2, goal: Vector2i, radius: int):
 	var p = Vector2i(pos.round())
-	var dist = field(goal,radius)
-	var best = dist.get(p,9999)
+	var dist = field(goal, radius)
+	var best = dist.get(p, 9999)
 	var step = p
 	for dir in DIRS:
-		var t = p+dir
-		if dist.get(t,9999)<best:
+		var t = p + dir
+		if dist.get(t, 9999) < best:
 			step = t
 			best = dist[t]
-	for x in [-1,1]:
-		for y in [-1,1]:
-			var t = p+Vector2i(x,y)
-			if dist.get(t,9999)<best and free_tile(p+Vector2i(x,0)) and free_tile(p+Vector2i(0,y)):
+	for x in [-1, 1]:
+		for y in [-1, 1]:
+			var t = p + Vector2i(x, y)
+			if dist.get(t, 9999) < best and free_tile(p + Vector2i(x, 0)) and free_tile(p + Vector2i(0, y)):
 				step = t
 				best = dist[t]
 	return Vector2(step)
 
+
 # Sample the line including corner crossings before skipping the shared route.
-func clear_line(a: Vector2,b: Vector2):
-	var n = ceili(a.distance_to(b)*2.5)
+func clear_line(a: Vector2, b: Vector2):
+	var n = ceili(a.distance_to(b) * 2.5)
 	var prev = Vector2i(a.round())
-	for i in range(1,n+1):
-		var p = Vector2i(a.lerp(b,float(i)/n).round())
-		if p==prev:
+	for i in range(1, n + 1):
+		var p = Vector2i(a.lerp(b, float(i) / n).round())
+		if p == prev:
 			continue
 		if not free_tile(p):
 			return false
-		if p.x!=prev.x and p.y!=prev.y:
-			if not free_tile(Vector2i(p.x,prev.y)) or not free_tile(Vector2i(prev.x,p.y)):
+		if p.x != prev.x and p.y != prev.y:
+			if not free_tile(Vector2i(p.x, prev.y)) or not free_tile(Vector2i(prev.x, p.y)):
 				return false
 		prev = p
 	return true
