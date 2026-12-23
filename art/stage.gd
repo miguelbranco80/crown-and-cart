@@ -12,6 +12,8 @@ var effects=preload("res://art/effects.gd").new()
 var company=preload("res://art/company.gd").new()
 var grain
 var mats={}
+var last_focus=[]
+var groves=[]
 var fixed=Node3D.new()
 var field
 var yaw=deg_to_rad(29)
@@ -85,6 +87,12 @@ func start(source,mask):
 	var spans=preload("res://art/crossings.gd").new()
 	spans.make(surface)
 	spans.attach(fixed,mats.model,"Crossings")
+	last_focus.clear()
+	groves.clear()
+	for b in fixed.get_children():
+		if b is MultiMeshInstance3D:
+			var box=b.get_aabb()
+			groves.append([b,box.get_center(),box.size.length()*.5])
 	company.reset(self)
 	effects.reset(self)
 
@@ -103,6 +111,9 @@ func make_river():
 	b.attach(fixed,mats.water,"River",false)
 
 func focus(pos:Vector2,zoom:float):
+	var request=[pos,zoom,yaw,pitch,center]
+	if last_focus==request:return
+	last_focus=request
 	aim=pos
 	pixels=66.0*zoom
 	right=Vector2(cos(yaw),-sin(yaw))
@@ -112,6 +123,21 @@ func focus(pos:Vector2,zoom:float):
 	var dir=Vector3(down.x*cos(pitch),sin(pitch),down.y*cos(pitch))
 	cam.position=Vector3(mid.x,0,mid.y)+dir*44.0
 	cam.look_at(Vector3(mid.x,0,mid.y),Vector3.UP)
+	# Keep the shadow map tight on the board, including elevated scenery
+	# above the top edge which can cast a shadow onto the visible ground.
+	var depth=clampf(cam.size*.5/tan(pitch)+9.,11.,40.)
+	cam.near=44.-depth
+	cam.far=44.+depth
+	trim()
+
+func on_stage(world:Vector3,radius:float):
+	var p=project(world)
+	var border=radius*pixels
+	return p.x>=-border and p.x<=1280.+border and p.y>=-border and p.y<=720.+border
+
+func trim():
+	for group in groves:
+		group[0].visible=on_stage(group[1],group[2]+2.8)
 
 func plane_delta(screen:Vector2):
 	return (right*screen.x+down*screen.y/sin(pitch))/pixels

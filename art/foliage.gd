@@ -28,23 +28,26 @@ func oak(col):
 	detail=Vector2(1,0)
 	var bark=Color("69472a")
 	taper(Vector3.DOWN*.285,.155,.067,1.83,bark,8,.64)
-	for i in 7:
-		var p=ray(i,7)*rng.randf_range(.39,.695)+Vector3.UP*rng.randf_range(1.19,1.77)
+	for i in 6:
+		var p=ray(i,6)*rng.randf_range(.39,.695)+Vector3.UP*rng.randf_range(1.19,1.77)
 		detail=Vector2(1,0)
-		rod(Vector3.UP*.657,p,.064,bark,6,.031)
-		rod(Vector3.UP*.26,ray(i,7)*.36-Vector3.UP*.067,.072,bark,5,.036)
+		rod(Vector3.UP*.657,p,.064,bark,4,.031)
+		rod(Vector3.UP*.26,ray(i,6)*.36-Vector3.UP*.067,.072,bark,4,.036)
 		detail=Vector2(6,.8)
-		oval(p,Vector3(.55,.553,.51),col.darkened(.05+rng.randf()*.17),7,5,.155,.39)
-		for j in 4:
-			var mid=p+ray(j,4,i)*.33+Vector3.UP*(.126+rng.randf()*.237)
-			oval(mid,Vector3(.373,.34,.356),col.lightened(rng.randf_range(-.084,.103)),6,4,.195,.55)
-	oval(Vector3.UP*2.049,Vector3(.75,.63,.76),col,8,6,.22,.64)
+		oval(p,Vector3(.55,.553,.51),col.darkened(.05+rng.randf()*.17),6,4,.155,.39)
+		for j in 3:
+			var mid=p+ray(j,3,i)*.37+Vector3.UP*(.126+rng.randf()*.237)
+			oval(mid,Vector3(.39,.376,.379),col.lightened(rng.randf_range(-.084,.103)),5,3,.195,.55)
+	oval(Vector3.UP*2.049,Vector3(.75,.63,.76),col,7,4,.17,.64)
 
 func bush(c):
 	detail=Vector2(6,.31)
-	for i in 7:
-		var t=ray(i,7)*.14+Vector3.UP*rng.randf_range(.076,.163)
-		oval(t,Vector3(.181,.203,.173),c.darkened(rng.randf()*.2),6,4,.234,.53)
+	for i in 5:
+		var t=ray(i,5)*.14+Vector3.UP*rng.randf_range(.076,.163)
+		oval(t,Vector3(.181,.203,.173),c.darkened(rng.randf()*.2),5,3,.234,.53)
+
+func pebble(c):
+	oval(Vector3.ZERO,Vector3(.76,.68,.734),c,5,3,.24,.69)
 
 func crag(c,snow=false):
 	var radius=Vector3(.64,.73,.69)

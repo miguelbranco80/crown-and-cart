@@ -41,6 +41,7 @@ func register(name,kind,c,extra=false):
 		"oak":mesh.oak(c)
 		"bush":mesh.bush(c)
 		"rock":mesh.crag(c,extra)
+		"pebble":mesh.pebble(c)
 		"grass":mesh.blades(c,extra)
 		"reeds":mesh.reed()
 	library[name]=mesh.mesh()
@@ -48,7 +49,7 @@ func register(name,kind,c,extra=false):
 func put(name,p,size,h=0.0,ao=0.0,flatten=1.0):
 	var pt=surface.world(p,h)
 	var basis=Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(size,size*flatten,size))
-	var key=Vector2i((p/10).floor())
+	var key=Vector2i((p/(5. if name in ["spruce","pine","oak","broadleaf"] else 9.)).floor())
 	if not groups.has(key):groups[key]={}
 	if not groups[key].has(name):groups[key][name]=[]
 	groups[key][name].append(Transform3D(basis,pt))
@@ -68,6 +69,7 @@ func paint(stage):
 	register("shrub","bush",Color("4d7527"))
 	register("shale","rock",Color("736858"),season==1)
 	register("rock","rock",Color("a19582"))
+	register("pebble","pebble",Color("a59782"))
 	register("grass","grass",Color("a4bb49") if season!=3 else Color("f1bd51"))
 	register("flowers","grass",Color("7e953e"),true)
 	register("reeds","reeds",Color.WHITE)
@@ -98,20 +100,20 @@ func paint(stage):
 			if rng.randf()<.32:
 				put("reeds",p,rng.randf_range(.65,1.16))
 			elif rng.randf()<.58:
-				put("rock",p,rng.randf_range(.074,.337),-.02,2.21)
+				put("pebble",p,rng.randf_range(.074,.337),-.02,2.21)
 			continue
 		var path=surface.sample(p,surface.paths)
 		if tile=="rock":continue
 		if path>.36:
 			if rng.randf()<.39:
-				put("rock",p,rng.randf_range(.032,.107),.014,0,.43)
+				put("pebble",p,rng.randf_range(.032,.107),.014,0,.43)
 			continue
 		var patch=surface.noise.get_noise_2d(p.x*3.75,p.y*3.75)
 		var c=rng.randf()
 		if c<.022 and patch>.11:
 			put("briar" if c<.009 else "shrub",p,rng.randf_range(.48,1.07),-.023,1.1)
 		elif c<.069 and patch<-.12:
-			put("rock",p,rng.randf_range(.077,.286),-.015,2.08,.79)
+			put("pebble",p,rng.randf_range(.077,.286),-.015,2.08,.79)
 		elif c<.24 and patch>.07:
 			put("flowers",p,rng.randf_range(.62,1.03))
 		elif patch>-.1 or c<.31:
@@ -134,7 +136,7 @@ func paint(stage):
 			var draw=MultiMeshInstance3D.new()
 			draw.multimesh=batch
 			draw.material_override=botanical
-			if name in ["flowers","grass","reeds"]:draw.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if name in ["flowers","grass","reeds","pebble","shrub","briar"]:draw.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			stage.fixed.add_child(draw)
 	groups.clear()
 
@@ -145,5 +147,8 @@ func tree(pos):
 	var palette=["pine","spruce","oak","broadleaf"]
 	if season==2:palette=["broadleaf","oak","broadleaf","spruce"]
 	if season==1:palette=["pine","pine","spruce","pine"]
-	put(palette[int(k*4)],p,scale,-.039,2.76)
+	var tree_kind=palette[int(k*4)]
+	if not surface.land.AREA.has_point(Vector2i(p.round())) and tree_kind in ["broadleaf","oak"] and k>.71:
+		tree_kind="spruce"
+	put(tree_kind,p,scale,-.039,2.76)
 	if rng.randf()<.6:put("briar",p+Vector2(.34,.41),.87,-.04,.81)

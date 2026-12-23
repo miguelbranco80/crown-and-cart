@@ -65,6 +65,7 @@ func sync(field,dt):
 		if not knows:continue
 		var pos=field.interpolated(u)
 		node.position=stage.surface.world(pos)
+		node.visible=stage.on_stage(node.position,7.5 if structure else 3.6)
 		if structure:
 			sites.append(u.id)
 			visible_buildings.append(u)
