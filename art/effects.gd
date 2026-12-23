@@ -16,6 +16,8 @@ var stage
 var rng=RandomNumberGenerator.new()
 var mist
 var glow
+var fire
+var atmosphere
 var shafts
 var shards
 var projectiles=[]
@@ -47,7 +49,12 @@ func reset(world):
 	var box=Kit.new()
 	box.box(Vector3.ZERO,Vector3(1,1,1),Color.WHITE)
 	shards=Batch.new(self,stage.mats.model,box.mesh(),400)
-	batches=[mist,glow,shafts,shards]
+	var heat=ShaderMaterial.new()
+	heat.shader=preload("res://art/fire.gdshader")
+	heat.set_shader_parameter("grain",stage.grain)
+	fire=Batch.new(self,heat,QuadMesh.new(),176)
+	batches=[mist,glow,fire,shafts,shards]
+	atmosphere=preload("res://art/atmosphere.gd").new(self)
 
 func drift(speed:float):
 	var angle=rng.randf()*TAU
@@ -177,8 +184,9 @@ func draw_particles(dt):
 				var rot=Basis(Vector3(.3,a.seed,.7).normalized(),a.age*13.2)
 				shards.put(p,rot.scaled_local(Vector3(s,s*.77,s*1.58)),col)
 
-func update(_field,dt):
+func update(field,dt):
 	for batch in batches:batch.begin(stage.cam)
+	if field:atmosphere.draw(field,dt)
 	draw_particles(dt)
 	trajectories(dt)
 	settle(dt)

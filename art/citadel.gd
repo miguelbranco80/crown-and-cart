@@ -109,6 +109,10 @@ func castle(side):
 		tower(Vector3(i*.763,0,1.98),.259,1.63)
 		standard(i*.763,1.38,2.26,.24,.571)
 		flags(1.82*i,1.79,1.82,.53)
+		detail=METAL
+		rod(Vector3(.51*i,.62,2.23),Vector3(.51*i,.79,2.39),.026,IRON)
+		taper(Vector3(.51*i,.77,2.39),.043,.092,.126,IRON,8)
+		taper(Vector3(.51*i,.873,2.39),.094,.094,.021,GILT,8)
 	detail=TIMBER
 	for i in 9:
 		block(0,.089-i*.012,2.24+i*.071,1.02,.047,.066,CEDAR.darkened((i%3)*.065))
