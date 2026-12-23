@@ -11,5 +11,15 @@ func _init():
 			assert(pair[3]!=null)
 			pivots.append(pair[0])
 		assert(("head" if kind not in ["Ram","Cart"] else "wagon") in pivots)
-	print("Human joints and geometry passed")
+		var actor=preload("res://art/puppet.gd").new()
+		actor.setup(b.parts,null,kind,7)
+		for t in 60:
+			actor.pose(t/30.,1.0/30,.084,.06,float(t%10)*.1,t<30)
+			for node in actor.joints.values():
+				assert(node.transform.is_finite())
+		if kind=="Cart":
+			assert(not actor.joints.load.visible)
+			assert(not actor.joints.has("saddle"))
+		actor.free()
+	print("Animated joints, equipment and geometry passed")
 	quit()

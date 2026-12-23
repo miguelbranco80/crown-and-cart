@@ -183,10 +183,20 @@ func horse(pulling):
 		else:
 			rod(Vector3(.2*s,-.09,.26),Vector3(.185*s,.119,.26),.033,BLACK)
 			oval(Vector3(.196*s,.023,.26),Vector3(.025,.033,.036),GILT,7,5)
-	oval(Vector3(0,.19,-.025),Vector3(.198,.062,.234),LEATHER,10,6)
+	if not pulling:
+		oval(Vector3(0,.19,-.025),Vector3(.198,.062,.234),LEATHER,10,6)
+	else:
+		# A collar and a belly band support the carriage shafts.
+		for zz in [-.101,.211]:
+			for i in 10:
+				var a=Vector3(.216*cos(i*PI/10.),.224*sin(i*PI/10.),zz)
+				var b=Vector3(.216*cos((i+1)*PI/10.),.224*sin((i+1)*PI/10.),zz)
+				rod(a,b,.024,BLACK,6)
+			rod(Vector3(0,.22,zz-.023),Vector3(0,.22,zz+.023),.035,GILT,6)
 	joint("horse","",base)
-	oval(Vector3.ZERO,Vector3(.16,.061,.172),POST,8,5)
-	joint("saddle","horse",Vector3(0,.246,-.032))
+	if not pulling:
+		oval(Vector3.ZERO,Vector3(.16,.061,.172),POST,8,5)
+		joint("saddle","horse",Vector3(0,.246,-.032))
 	# Withers, arched neck, mane, head, bridle and reins move as one.
 	segment(Vector3.ZERO,Vector3(0,.335,.174),.181,.098,coat)
 	oval(Vector3(0,.157,.074),Vector3(.136,.22,.155),coat,10,6,0.,.85,Basis(X,.41))

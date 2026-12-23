@@ -92,6 +92,7 @@ func paint(stage):
 		var tile=surface.land.terrain.get(Vector2i(p.round()),"")
 		if tile=="bridge" or surface.bridge(p):continue
 		var edge=surface.signed_water(p)
+		if season==0 and edge<1.11 and (absf(p.y-6.5)<1.24 or absf(p.y-19.5)<2.26 or absf(p.y-32.5)<1.26):continue
 		if edge<-.15:continue
 		if edge<.52:
 			if rng.randf()<.32:
