@@ -246,7 +246,7 @@ func troop(kind,walk=false,attack=0.0,cargo=false):
 	match kind:
 		"Rider":
 			horse(0,-5,walk)
-			soldier(kind,-11,walk,attack)
+			soldier(kind,-6,walk,attack)
 		"Cart":
 			horse(13,-5,walk)
 			line(-19,-6,16,-6,INK,3)
