@@ -72,11 +72,12 @@ func start(source,mask):
 		mat.set_shader_parameter("season",float(surface.land.index))
 		mats[pair[0]]=mat
 	mats.ghost.set_shader_parameter("spectral",true)
-	var earth=MeshInstance3D.new()
-	earth.mesh=surface.terrain_mesh()
-	earth.material_override=mats.earth
-	earth.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	fixed.add_child(earth)
+	for patch in surface.terrain_tiles():
+		var earth=MeshInstance3D.new()
+		earth.mesh=patch
+		earth.material_override=mats.earth
+		earth.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fixed.add_child(earth)
 	if surface.land.index in [0,2]:
 		make_river()
 	pasture=preload("res://art/pasture.gd").new()

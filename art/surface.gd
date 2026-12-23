@@ -13,6 +13,7 @@ var noise=FastNoiseLite.new()
 var roads=[]
 var heights=PackedFloat32Array()
 var paths=PackedFloat32Array()
+var patches=[]
 
 func _init(map):
 	land=map
@@ -112,17 +113,30 @@ func height(p:Vector2):
 func world(p:Vector2,offset=0.0):
 	return Vector3(p.x,height(p)+offset,p.y)
 
-func terrain_mesh():
+# Samples at tile edges are taken from the *same* height field on both
+# sides. This lets the renderer reject whole patches outside the camera
+# without introducing lighting seams or cracks in the road network.
+const CHUNK=10*RES
+func terrain_tiles():
+	if not patches.is_empty():return patches
+	for j in range(0,DEPTH-1,CHUNK):
+		for i in range(0,WIDTH-1,CHUNK):
+			patches.append(make_tile(i,j))
+	return patches
+
+func make_tile(left,top):
 	var kit=Kit.new()
-	for j in DEPTH:
-		for i in WIDTH:
+	for j in range(top,top+CHUNK+1):
+		for i in range(left,left+CHUNK+1):
 			var k=j*WIDTH+i
 			var p=Vector2(MIN)+Vector2(i,j)/RES
 			var x=heights[k-int(i>0)]-heights[k+int(i<WIDTH-1)]
 			var z=heights[k-WIDTH*int(j>0)]-heights[k+WIDTH*int(j<DEPTH-1)]
 			var norm=Vector3(x,2.0/RES,z).normalized()
 			var mask=minf(minf(p.x+0.5,59.5-p.x),minf(p.y+0.5,39.5-p.y))
+			var base=kit.vertices.size()
 			kit.vertex(Vector3(p.x,heights[k],p.y),norm,Color(paths[k],1.0-smoothstep(0.0,1.2,signed_water(p)),smoothstep(-2,0,mask)))
-			if i<WIDTH-1 and j<DEPTH-1:
-				kit.indices.append_array(PackedInt32Array([k,k+1,k+WIDTH,k+WIDTH,k+1,k+1+WIDTH]))
+			if i<left+CHUNK and j<top+CHUNK:
+				var next=base+CHUNK+1
+				kit.indices.append_array(PackedInt32Array([base,base+1,next,next,base+1,next+1]))
 	return kit.mesh()
