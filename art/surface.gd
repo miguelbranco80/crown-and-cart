@@ -1,0 +1,128 @@
+extends RefCounted
+## Coordinates are the simulation's east and south axes. Height is shared by the
+## landscape, the command cursor, articulated figures and construction sites.
+const Kit=preload("res://art/mesh.gd")
+const RES=4
+const BANK=-0.22
+const MIN=Vector2i(-15,-15)
+const MAX=Vector2i(75,55)
+const WIDTH=(MAX.x-MIN.x)*RES+1
+const DEPTH=(MAX.y-MIN.y)*RES+1
+var land
+var noise=FastNoiseLite.new()
+var roads=[]
+var heights=PackedFloat32Array()
+var paths=PackedFloat32Array()
+
+func _init(map):
+	land=map
+	noise.seed=150+land.index
+	noise.frequency=0.109
+	noise.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.fractal_octaves=3
+	make_roads()
+	heights.resize(WIDTH*DEPTH)
+	paths.resize(WIDTH*DEPTH)
+	for j in DEPTH:
+		for i in WIDTH:
+			var p=Vector2(MIN)+Vector2(i,j)/RES
+			var x=j*WIDTH+i
+			heights[x]=altitude(p)
+			if p.x>=-1 and p.x<61 and p.y>=-1 and p.y<41:
+				paths[x]=road(p)
+
+func make_roads():
+	for side in 2:
+		# The roads leave the gate and rejoin the highway at the east wall.
+		add_road([Vector2(8,20),Vector2(8,23),Vector2(9.5,23.6),Vector2(11.5,22),Vector2(13,20),Vector2(17,19.5)],0.65,side)
+		add_road([Vector2(10,18.7),Vector2(11.4,17.6),Vector2(12,16),Vector2(13,15)],0.41,side)
+		add_road([Vector2(8,23),Vector2(7,25),Vector2(7,28)],0.39,side)
+		if land.index==2:
+			for z in [7,32]:
+				add_road([Vector2(17,19.5),Vector2(16,lerpf(19.5,z,0.6)),Vector2(19,z),Vector2(25,z+0.4),Vector2(31,z)],0.56,side)
+		else:
+			add_road([Vector2(17,19.5),Vector2(21,20.1),Vector2(26,19.5),Vector2(30,19.5)],0.65,side)
+		if land.index==0:
+			for z in [6.5,32.5]:
+				add_road([Vector2(18,19.5),Vector2(16.5,lerpf(19.5,z,0.46)),Vector2(20,z),Vector2(30,z)],0.32,side)
+	# Bounding boxes keep distant segments out of the sampling loop.
+	for r in roads:
+		r.append(Rect2(r[0],r[1]-r[0]).abs().grow(1.3))
+
+func add_road(points,w,side):
+	for i in points.size()-1:
+		var a=points[i]
+		var b=points[i+1]
+		if side==1:
+			a=Vector2(59,39)-a
+			b=Vector2(59,39)-b
+		roads.append([a,b,w])
+
+func road(p):
+	var best=0.0
+	for r in roads:
+		if r[3].has_point(p):
+			var d=Geometry2D.get_closest_point_to_segment(p,r[0],r[1]).distance_to(p)
+			best=maxf(best,1.0-smoothstep(0.06,r[2]+0.34,d))
+	return best
+
+func signed_water(p):
+	var d=p-Vector2(29.5,19.5)
+	match land.index:
+		0:return absf(d.x-2.4*sin(d.y*0.25))-2.1
+		2:return ((d/Vector2(11,10)).length()-1)*10+0.23*sin(p.y*2+p.x)
+	return 50.0
+
+func bridge(p):
+	return land.index==0 and (absf(p.y-6.5)<1.0 or absf(p.y-19.5)<2.0 or absf(p.y-32.5)<1.0) and signed_water(p)<0.65
+
+func altitude(p):
+	var n=noise.get_noise_2d(p.x,p.y)
+	var d=p-Vector2(29.5,19.5)
+	var edge=minf(29.5-absf(d.x),19.5-absf(d.y))
+	var h=n*0.54+0.11*sin(0.6*p.x)*cos(p.y*0.69)
+	var home=minf(p.distance_to(Vector2(8,20)),p.distance_to(Vector2(51,19)))
+	h*=0.09+0.91*smoothstep(2.5,9.5,home)
+	if edge<0:
+		h+=smoothstep(0,8,-edge)*(2.6+n*2.8)
+	if land.index==1:
+		h+=smoothstep(3.6,0.9,absf(d.x))*smoothstep(1.8,4,absf(d.y))*(1.0-smoothstep(14,16,absf(d.y)))*(2.25+1.3*n)
+	if land.index==3:
+		h+=smoothstep(7,3,absf(d.x))*smoothstep(13.5,16,absf(d.y))*(1.7+1.65*n)
+	var bank=signed_water(p)
+	if bank<3:
+		var grain=noise.get_noise_2d(p.x*5,p.y*5)*0.22
+		h=lerpf(-1.02,0.10,smoothstep(-0.78,0.48,bank+grain))+h*smoothstep(0.55,2.8,bank)
+	return h
+
+func sample(p:Vector2,grid:PackedFloat32Array):
+	var loc=(p-Vector2(MIN))*RES
+	var i=clampi(floori(loc.x),0,WIDTH-2)
+	var j=clampi(floori(loc.y),0,DEPTH-2)
+	var k=j*WIDTH+i
+	var x=clampf(loc.x-i,0,1)
+	var y=clampf(loc.y-j,0,1)
+	return lerpf(lerpf(grid[k],grid[k+1],x),lerpf(grid[k+WIDTH],grid[k+WIDTH+1],x),y)
+
+func height(p:Vector2):
+	if bridge(p):
+		return 0.155+0.12*(1.0-smoothstep(-1.9,0.65,signed_water(p)))
+	return sample(p,heights)
+
+func world(p:Vector2,offset=0.0):
+	return Vector3(p.x,height(p)+offset,p.y)
+
+func terrain_mesh():
+	var kit=Kit.new()
+	for j in DEPTH:
+		for i in WIDTH:
+			var k=j*WIDTH+i
+			var p=Vector2(MIN)+Vector2(i,j)/RES
+			var x=heights[k-int(i>0)]-heights[k+int(i<WIDTH-1)]
+			var z=heights[k-WIDTH*int(j>0)]-heights[k+WIDTH*int(j<DEPTH-1)]
+			var norm=Vector3(x,2.0/RES,z).normalized()
+			var mask=minf(minf(p.x+0.5,59.5-p.x),minf(p.y+0.5,39.5-p.y))
+			kit.vertex(Vector3(p.x,heights[k],p.y),norm,Color(paths[k],1.0-smoothstep(0.0,1.2,signed_water(p)),smoothstep(-2,0,mask)))
+			if i<WIDTH-1 and j<DEPTH-1:
+				kit.indices.append_array(PackedInt32Array([k,k+1,k+WIDTH,k+WIDTH,k+1,k+1+WIDTH]))
+	return kit.mesh()
