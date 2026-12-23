@@ -39,7 +39,17 @@ var sound = preload("res://view/sound.gd").new()
 var last_alarm = -100
 
 
+func _notification(what):
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_inside_tree():
+		action("quit")
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == "battle":
+		state = "pause"
+		map_drag = false
+		drag = null
+
+
 func _ready():
+	get_tree().auto_accept_quit = false
 	add_child(sound)
 	add_child(board)
 	# The terrain never moves within a match. Draw thousands of details once.
@@ -203,6 +213,12 @@ func action(key, batch = false):
 	elif key.begins_with("level"):
 		level = int(key[-1])
 	elif key == "quit":
+		set_process_input(false)
+		set_process(false)
+		sound.enabled = false
+		sound.silence()
+		# Let the audio thread finish releasing the active samples.
+		await get_tree().create_timer(0.15).timeout
 		get_tree().quit()
 	elif key == "help":
 		help = not help
@@ -265,6 +281,10 @@ func action(key, batch = false):
 
 
 func key_input(e):
+	if e.keycode == KEY_F11 and not OS.has_feature("web"):
+		var full = get_window().mode == Window.MODE_FULLSCREEN
+		get_window().mode = Window.MODE_WINDOWED if full else Window.MODE_FULLSCREEN
+		return
 	if help:
 		if e.keycode in [KEY_ESCAPE, KEY_F1, KEY_ENTER]:
 			action("help")

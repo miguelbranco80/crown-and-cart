@@ -161,7 +161,10 @@ func menu():
 		button(858 + i * 130, 537, 117, 39, DIFFICULTIES[i], "level" + str(i), ui.level == i)
 	button(858, 602, 377, 55, "Begin skirmish", "start", false, true)
 	button(858, 675, 182, 32, "Field guide", "help")
-	button(1053, 675, 182, 32, "Quit", "quit")
+	if OS.has_feature("web"):
+		button(1053, 675, 182, 32, "Sound on" if ui.sound.enabled else "Sound off", "sound")
+	else:
+		button(1053, 675, 182, 32, "Quit", "quit")
 
 
 func _draw():
@@ -438,7 +441,7 @@ func results():
 	label(
 		395,
 		344,
-		"%d gold hauled    •    %d enemies lost" % [ui.game.income[0], ui.game.kills[0]],
+		"%d gold hauled    •    %d foes defeated" % [ui.game.income[0], ui.game.kills[0]],
 		17,
 		GOLD,
 		false,
