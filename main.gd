@@ -179,6 +179,8 @@ func action(key):
 		sound.music = not sound.music
 	elif key=="sound":
 		sound.enabled = not sound.enabled
+		if not sound.enabled:
+			sound.silence()
 	elif key.begins_with("map"):
 		map_id = int(key[-1])
 		preview = Land.new(map_id)

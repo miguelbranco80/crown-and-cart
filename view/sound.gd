@@ -20,6 +20,7 @@ var rng = RandomNumberGenerator.new()
 func _ready():
 	if DisplayServer.get_name()=="headless":
 		enabled = false
+		set_process(false)
 		return
 	rng.seed = 187
 	for i in 14:
@@ -55,7 +56,7 @@ func sample(freq,duration,noise,decay):
 	return audio
 
 func play(key,volume=-15.0,pitch=1.0):
-	if not enabled:
+	if not enabled or voices.is_empty():
 		return
 	var v = voices[cursor]
 	cursor = (cursor+1)%voices.size()
@@ -78,3 +79,11 @@ func _process(delta):
 		if beat%8 in [0,3,6]:
 			play("drum",-29,1.2 if beat%8 else 0.86)
 		beat = (beat+1)%128
+
+func silence():
+	for v in voices:
+		v.stop()
+		v.stream = null
+
+func _exit_tree():
+	silence()
