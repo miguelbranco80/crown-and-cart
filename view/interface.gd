@@ -168,6 +168,17 @@ func card(kind,x,y):
 	label(x+47,y+23,kind,16,FAINT if locked else WHITE)
 	oval(x+53,y+38,5,5,TRIM if locked else GOLD)
 	label(x+64,y+43,str(d.cost),14,FAINT if locked else GOLD)
+	if d.has("from"):
+		var count = 0
+		var progress = 0.0
+		for site in g.find(0,d.from):
+			count += site.queue.count(kind)
+			if not site.queue.is_empty() and site.queue[0]==kind:
+				progress = maxf(progress,site.work/d.time)
+		if count:
+			oval(x+106,y+5,11,11,GOLD,true)
+			label(x+95,y+10,count,14,NAVY,true,22)
+			box(x,y+52,progress*116,3,MINT)
 	buttons.append([rect,kind])
 	return hover
 
@@ -210,10 +221,15 @@ func info():
 				draw_multiline_string(ThemeDB.fallback_font,Vector2(1020,577),d.info,0,240,15,-1,FAINT)
 			return
 		if u.kind=="Cart":
-			label(1020,579,"Load   %d / 75 gold"%u.cargo,16,GOLD)
+			var job = "Idle"
+			if u.mode=="harvest":
+				job = "Returning" if u.cargo else "Loading" if u.loading>0 else "Gathering" if u.mine!=null else "No mine"
+			elif u.mode=="move":
+				job = "Moving"
+			label(1020,579,"%s   •   %d / 75 gold"%[job,u.cargo],16,GOLD)
 			button(1020,603,240,36,"Gather gold","harvest")
 			return
-		label(1020,575,"Damage   %d     Range   %.1f"%[d.damage,d.reach],15,FAINT)
+		label(1020,575,"%s   •   %d damage   •   %.1f range"%[u.mode.capitalize(),d.damage,d.reach],14,FAINT)
 	else:
 		label(1020,522,"%d selected"%army.size(),20,WHITE,true)
 		var counts = {}
@@ -271,6 +287,8 @@ func battle():
 	if ui.hover and g.actors.has(ui.hover) and ui.placing=="" and ui.notice_time<=0:
 		var u = g.actors[ui.hover]
 		message = ("Rival " if u.side==1 else "")+u.kind+"    •    "+g.DATA[u.kind].info
+	elif Rect2(1020,666,112,33).has_point(mouse) and ui.selection() and ui.selection()[0].hp<g.DATA[ui.selection()[0].kind].hp and g.DATA[ui.selection()[0].kind].has("radius"):
+		message = "Repair    •    Restores 24 health per second for 6 gold per second."
 	elif ui.over_field() and g.land.mines.has(ui.cursor_cell()):
 		message = "Gold mine    •    %d gold remaining    •    Right-click with a cart to gather"%g.land.mines[ui.cursor_cell()]
 	label(20,707,message,16,WHITE)
@@ -281,7 +299,7 @@ func battle():
 		bar(662,y,324,106,NAVY,GOLD)
 		label(679,y+28,"%s   •   %d gold   •   %d s"%[hovered,d.cost,d.time],17,GOLD,true)
 		draw_multiline_string(ThemeDB.fallback_font,Vector2(679,y+53),d.info,0,295,14,-1,WHITE)
-		label(679,y+94,need if need!="" else "Click to "+("place" if d.has("radius") else "queue"),14,Color("ff9c87") if need else MINT)
+		label(679,y+94,need if need!="" else "Click to "+("place" if d.has("radius") else "queue   •   Shift for five"),14,Color("ff9c87") if need else MINT)
 
 func guide():
 	buttons.clear()

@@ -173,7 +173,7 @@ func _process(delta):
 	hover = unit.id if unit else 0
 	field.queue_redraw()
 
-func action(key):
+func action(key,batch=false):
 	sound.play("click")
 	if key=="music":
 		sound.music = not sound.music
@@ -212,8 +212,14 @@ func action(key):
 		else:
 			say(error)
 	elif key in Battle.Rules.UNITS:
-		var error = game.train(0,key,selected.front() if selected else 0)
-		say(key+" queued" if error=="" else error)
+		var count = 0
+		var error = ""
+		for i in (5 if batch else 1):
+			error = game.train(0,key,selected.front() if selected else 0)
+			if error!="":
+				break
+			count += 1
+		say("%d %s queued"%[count,key] if count else error)
 	elif key=="sell" and selection():
 		if game.sell(selection()[0]):
 			selected.clear()
@@ -308,6 +314,8 @@ func issue(pos):
 		game.order(units,"march",p)
 	elif unit and unit.side==1:
 		game.order(units,"attack",p,unit.id)
+	elif unit and unit.kind=="Cart" and unit.side==0 and units.size()==1 and units[0].id==unit.id:
+		game.order(units,"harvest")
 	elif game.land.mines.get(p,0)>0:
 		game.order(units,"harvest",p)
 	else:
@@ -339,7 +347,7 @@ func _input(e):
 			return
 		for b in hud.buttons:
 			if b[0].has_point(e.position):
-				action(b[1])
+				action(b[1],e.shift_pressed)
 				return
 	if not e.pressed or state!="battle" or help:
 		return
