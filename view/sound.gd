@@ -18,6 +18,9 @@ var next = 0.0
 var rng = RandomNumberGenerator.new()
 
 func _ready():
+	if DisplayServer.get_name()=="headless":
+		enabled = false
+		return
 	rng.seed = 187
 	for i in 14:
 		var v = AudioStreamPlayer.new()
