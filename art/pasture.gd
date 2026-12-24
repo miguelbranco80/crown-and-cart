@@ -81,6 +81,9 @@ func paint(stage):
 		if tile=="pine":
 			tree(p)
 		if tile=="rock":
+			if season==1:
+				stamp(permanent,p,2.14,.78,.054)
+				continue
 			var ledge=.51+.55*surface.noise.get_noise_2d(p.x*2.31,p.y*2.76)
 			var shoulder=smoothstep(2.1,5.6,absf(p.y-19.5))
 			put("shale",p,rng.randf_range(.859,1.37),-.116,2.4,.86+ledge*shoulder*1.885)

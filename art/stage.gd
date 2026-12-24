@@ -98,6 +98,7 @@ func start(source,mask):
 		wetlands.attach(fixed,mats.model,"Water lilies",false)
 	pasture=preload("res://art/pasture.gd").new()
 	pasture.paint(self)
+	preload("res://art/highlands.gd").new(707).install(self)
 	preload("res://art/abbey.gd").new(1151).install(self)
 	var spans=preload("res://art/crossings.gd").new()
 	spans.make(surface)

@@ -45,6 +45,26 @@ void fragment(){
 			frost*=smoothstep(.17,.54,local.y+.24*(block-.4)+.116*ws.y);
 			col=mix(col,vec3(.716,.831,.92)*(.74+.23*strata+.077*fleck),frost);
 		}
+	} else if(UV.x>4.5 && UV.x<5.5){
+		vec3 n=normalize(normal_ws);
+		vec2 p=vec2(ws.z+ws.x*.48,ws.y+ws.z*.12-ws.x*.26);
+		float erosion=grit(p*.106);
+		float cut=grit(p*vec2(.48,.123));
+		float speckle=grit(p*vec2(1.46,1.29));
+		float layer=fract(p.y*3.11+erosion*.744+cut*.347+speckle*.167);
+		float crack=min(layer,1.-layer);
+		float vein=smoothstep(.543,.616,grit(p*vec2(.42,.18)));
+		col*=.59+cut*.62+erosion*.3+speckle*.26;
+		col*=.73+.27*smoothstep(.021,.17,crack);
+		col+=vec3(.029,.024,.018)*smoothstep(.846,1.,layer)+vec3(.067,.052,.039)*vein;
+		float cap=grit(ws.xz*.158)+.31*grit(ws.zx*.85);
+		float ice=n.y+.133*ws.y+.36*(cap-.57)+.291*(cut-.526)+.224*(speckle-.57);
+		float snow=smoothstep(.672,.974,ice);
+		vec3 blizzard=mix(vec3(.399,.495,.617),vec3(.739,.783,.863),smoothstep(.62,1.36,ice));
+		float cleft=smoothstep(.066,.299,abs(cut+.17*erosion-.476));
+		col*=.832+.168*cleft;
+		col=mix(col,blizzard*(.768+.178*cap+.166*speckle),snow);
+		col*=.72+.28*smoothstep(.0,1.07,ws.y);
 	} else if(UV.x>5.5){
 		col*=.61+.48*hull+.31*grit(local.xz*1.75);
 		if (season==1. && local.y<.37) col=mix(col,vec3(.55,.676,.757),.68);

@@ -105,7 +105,7 @@ func altitude(p):
 	if edge<0:
 		h+=smoothstep(0,8,-edge)*(2.6+n*2.8)
 	if land.index==1 and absf(d.x)<4.5:
-		h+=cliff_weight(p)*(1.25+.87*n+.62*smoothstep(3.6,.9,absf(d.x)))
+		h+=cliff_weight(p)*(.21+.19*n+.083*smoothstep(3.6,.9,absf(d.x)))
 	if land.index==3 and absf(d.x)<7.:
 		h+=cliff_weight(p)*smoothstep(7,3,absf(d.x))*(1.7+1.65*n)
 	var bank=signed_water(p)
