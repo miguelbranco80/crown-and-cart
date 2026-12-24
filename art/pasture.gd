@@ -65,10 +65,10 @@ func paint(stage):
 	register("spruce","fir",Color("326449"))
 	register("broadleaf","oak",[Color("759332"),Color("486d3a"),Color("cd6421"),Color("b09b31")][season])
 	register("oak","oak",[Color("538538"),Color("528555"),Color("eb9e29"),Color("86963a")][season])
-	register("briar","bush",Color("799432") if season!=2 else Color("cd7436"))
-	register("shrub","bush",Color("4d7527"))
-	register("shale","rock",Color("736858"),season==1)
-	register("rock","rock",Color("a19582"))
+	register("briar","bush",Color("6a8d84") if season==1 else Color("799432") if season!=2 else Color("cd7436"))
+	register("shrub","bush",Color("527168") if season==1 else Color("4d7527"))
+	register("shale","rock",Color("606574") if season==1 else Color("82664d"),season==1)
+	register("rock","rock",Color("616a78") if season==1 else Color("a19582"),season==1)
 	register("pebble","pebble",Color("a59782"))
 	register("grass","grass",Color("a4bb49") if season!=3 else Color("f1bd51"))
 	register("flowers","grass",Color("7e953e"),true)
@@ -79,8 +79,10 @@ func paint(stage):
 		if tile=="pine":
 			tree(p)
 		if tile=="rock":
-			put("shale",p,rng.randf_range(.87,1.37),-.097,2.7,1.82)
-			put("rock",p+Vector2(.37,.37),.576,0,1.84)
+			var ledge=.51+.55*surface.noise.get_noise_2d(p.x*2.31,p.y*2.76)
+			var shoulder=smoothstep(2.1,5.6,absf(p.y-19.5))
+			put("shale",p,rng.randf_range(.859,1.37),-.116,2.4,.86+ledge*shoulder*1.885)
+			put("rock",p+Vector2(.37,.37),.586,-.091,1.84)
 	for y in range(-7,47):
 		for x in range(-7,67):
 			if x>=0 and x<60 and y>=0 and y<40:continue
@@ -122,6 +124,7 @@ func paint(stage):
 	stage.mats.earth.set_shader_parameter("wear",wear_texture)
 	var botanical=Trees.material(stage.grain,stage.mats.model.get_shader_parameter("vision"))
 	botanical.set_shader_parameter("wear",wear_texture)
+	botanical.set_shader_parameter("season",float(season))
 	stage.mats["leaves"]=botanical
 	for chunk in groups.values():
 		for name in chunk:

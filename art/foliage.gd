@@ -79,14 +79,36 @@ func bush(c):
 func pebble(c):
 	oval(Vector3.ZERO,Vector3(.76,.68,.734),c,5,3,.24,.69)
 
+func shard(base,radius,height,c):
+	# Angled ledges share their upper vertices, so the snow follows each ridge.
+	var shift=ray(rng.randf()*8.,8)*radius*.26
+	var n=8
+	var radii=[]
+	for i in n:radii.append(rng.randf_range(.78,1.19))
+	var previous=[]
+	for layer in 5:
+		var points=[]
+		var factor=[1.11,1.,.876,.581,.206][layer]
+		for i in n:
+			var ratio=[-.65,.177,.569,.844,.957][layer]
+			var u=clampf(ratio+rng.randf_range(-.102,.102),-.66,1.)
+			var p=base+ray(i,n,layer*.092)*radii[i]*factor*radius+Vector3.UP*(height*u)+shift*u
+			points.append(p)
+		if layer>0:
+			for i in n:
+				var j=(i+1)%n
+				var tint=c.lightened(rng.randf_range(-.143,.099)+layer*.033)
+				tri(previous[i],previous[j],points[j],tint)
+				tri(previous[i],points[j],points[i],tint.darkened(.032))
+		previous=points
+	for i in n:
+		tri(previous[i],previous[(i+1)%n],base+Vector3.UP*height+shift,c)
+
 func crag(c,snow=false):
-	var radius=Vector3(.64,.73,.69)
-	for i in 4:
-		var v=(ray(i,4)*.407 if i else Vector3.ZERO)
-		var scale=rng.randf_range(.34,.593) if i else 1.
-		oval(v,radius*scale,c.darkened(rng.randf_range(-.073,.204)),7,5,.316,.52)
-	if snow:
-		oval(Vector3.UP*.528,Vector3(.591,.209,.611),Color("ecf5ef"),7,4,.154)
+	detail=Vector2(4,1. if snow else 0.)
+	shard(Vector3.ZERO,.661,.766,c)
+	for i in 3:
+		shard(ray(i,3,.13)*.478,.385,rng.randf_range(.262,.508),c.darkened(rng.randf_range(-.03,.124)))
 
 func blades(color,flowers):
 	for i in (8 if flowers else 6):
