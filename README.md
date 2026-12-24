@@ -109,4 +109,17 @@ godot --fixed-fps 24 --write-movie build/showcase/game.png --script tools/showca
 
 The movie tool records frames and a WAV. It uses normal construction orders, then places armies for the battle shots and runs the game simulation. The separate `tools/charge.gd` follows five riders. `tools/delivery.gd` follows the first cart of a new match at normal game speed.
 
+### Replay a complete match
+
+Run `godot --headless --script tools/skirmish.gd` to simulate a Three Fords game against the Knight AI. Blue starts with the regular units and gold. Its script buys troops as income arrives, orders a march to the bridge and targets the castle. Red makes its own decisions. The script checks that the blue victory arrives on tick 1,465 in this version.
+
+To record it, use a graphics driver and an empty output folder. The match plays at four times normal speed. The camera follows the army, then returns to normal speed for the castle collapse.
+
+```sh
+mkdir -p build/skirmish
+godot --fixed-fps 24 --write-movie build/skirmish/clip.png --script tools/skirmish.gd
+```
+
+Use `godot --script tools/skirmish.gd -- --sample` to save selected frames instead.
+
 See the [audio credits](audio/README.md), [Cinzel font license](fonts/CINZEL-LICENSE.txt), [Godot license](licenses/GODOT.txt), [third-party notices](licenses/THIRD-PARTY.txt) and [contribution rules](AGENTS.md).
