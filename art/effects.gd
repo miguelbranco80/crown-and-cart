@@ -165,8 +165,10 @@ func fall(node,kind):
 	var wall=Rules.DATA[kind].get("radius",-1)
 	var collapse=wall>=0
 	var h=node.mesh.get_aabb().size.y if collapse else .72
-	remains.append({node=node,p=p,age=0.,span=2.4 if collapse else 3.56,
-		height=h,wall=collapse,dir=-1. if rng.randf()<.5 else 1.,size=wall+.56})
+	var hand=-1. if rng.randf()<.5 else 1.
+	var fall_pose=null if collapse else preload("res://art/casualty.gd").new(node,hand,self)
+	remains.append({node=node,p=p,age=0.,span=2.4 if collapse else 3.56,pose=fall_pose,
+		height=h,wall=collapse,dir=hand,size=wall+.56})
 	var scale=1.+.43*wall
 	for i in (24+wall*15 if collapse else 6):
 		var at=p+drift(rng.randf()*scale)+U*rng.randf_range(.07,.4*scale)
@@ -193,10 +195,7 @@ func settle(dt):
 				var p=body.p+drift(rng.randf_range(.26,body.size))
 				emit("puff",p,drift(.61)+U*rng.randf_range(.32,1.32),1.93,2.2,Color(SMOKE,.55))
 		else:
-			var tip=smoothstep(.0,.134,t)
-			node.rotation.z=body.dir*(tip*1.495+.09*sin(t*57.)*(1.-smoothstep(.14,.34,t)))
-			node.position=body.p+U*(tip*.106-smoothstep(.64,1.,t)*.59)
-			node.scale=Vector3.ONE*(1.-.96*smoothstep(.72,1.,t))
+			body.pose.tumble(body.age,t)
 
 # The simulation aims at a footprint. Draw the strike on the wall facing
 # the battery, even if the target has since moved or been demolished.
