@@ -151,8 +151,43 @@ func outline(u):
 			draw_line(Vector2(x-9,y-3),Vector2(x-9,y+7),MINT,3)
 			draw_line(Vector2(x-14,y+2),Vector2(x-4,y+2),MINT,3)
 
+# Show a single representative path for a formation. Hidden attack targets
+# drop off the overlay as soon as they leave sight.
+func route():
+	if not game or ui.selected.is_empty():return []
+	var lead=null
+	for id in ui.selected:
+		var u=game.actors.get(id)
+		if u and not u.orders.is_empty():
+			lead=u
+			break
+	if lead==null:return []
+	var points=[interpolated(lead)]
+	for order in [lead]+lead.orders:
+		if order.mode=="attack":
+			var target=game.actors.get(order.target)
+			if target and known(target):points.append(interpolated(target))
+		elif order.goal!=null:
+			points.append(Vector2(order.column if order.column!=null else order.goal))
+	return points
+
+func draw_waypoints():
+	var path=route()
+	if path.size()<2:return
+	var p=stage.project(stage.surface.world(path[0],.087))
+	for i in range(1,path.size()):
+		var q=stage.project(stage.surface.world(path[i],.087))
+		if p.distance_squared_to(q)>1.:
+			draw_dashed_line(p,q,Color(INK,.74),3.,8.)
+			draw_dashed_line(p,q,Color(GOLD,.93),1.52,8.)
+		draw_circle(q,10.,INK,true,-1,true)
+		draw_arc(q,9.,0,TAU,28,GOLD,1.5,true)
+		draw_string(ThemeDB.fallback_font,q+Vector2(-9,4),str(i),HORIZONTAL_ALIGNMENT_CENTER,18,11,GOLD)
+		p=q
+
 func _draw():
 	if not game:return
+	draw_waypoints()
 	for u in game.actors.values():
 		if known(u):outline(u)
 	for fx in effects:

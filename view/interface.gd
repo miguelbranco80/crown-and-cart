@@ -119,6 +119,15 @@ func minimap():
 				Color("51beff") if u.side == 0 else Color("ff634e"),
 				WHITE if ui.selected.has(u.id) else INK
 			)
+	var path=ui.field.route()
+	var last=null
+	for wp in path:
+		var xy=ui.MAP.position+(wp+Vector2.ONE*.5)*4.
+		if last!=null:
+			draw_line(last,xy,INK,2.7,true)
+			draw_line(last,xy,GOLD,1.18,true)
+			rhombus(xy.x,xy.y,3.39,LIGHT)
+		last=xy
 	var frame=PackedVector2Array()
 	for p in [ui.VIEW.position,Vector2(ui.VIEW.end.x,ui.VIEW.position.y),ui.VIEW.end,Vector2(ui.VIEW.position.x,ui.VIEW.end.y),ui.VIEW.position]:
 		var location=ui.camera+ui.stage.plane_delta(p-ui.VIEW.get_center())+Vector2.ONE*.5
@@ -351,14 +360,15 @@ func guide():
 		["Move the camera", "WASD, arrows or middle drag. Scroll to zoom. H returns home."],
 		["Give orders", "Q then click to attack-move. X holds ground. F selects all fighters."],
 		["Groups", "Shift-click adds to selection. Ctrl + 0–9 saves a group. Tap its number."],
-		["Time", "Space pauses. Click the speed above the battlefield to change it."],
+		["Waypoints","Shift + right-click queues a route. Double-click to select the same type."],
+		["Time and saves", "Space pauses for save and load. Desktop shortcuts are F5 and F9."],
 		["Rotate and tilt","Z and C rotate. Alt + middle drag changes the angle. R resets the view."],
 		["Photo mode","F2 hides the controls. Space freezes the action. Esc returns to play."],
-		["Display","F3 cycles graphics quality. F11 switches fullscreen on desktop."]
+		["Display","L changes lighting. F3 cycles quality. F11 toggles desktop fullscreen."]
 	]
 	for i in tips.size():
-		label(222, 181 + i * 33, tips[i][0], 16, MINT)
-		label(410, 181 + i * 33, tips[i][1], 15, WHITE)
+		label(222, 178 + i * 31, tips[i][0], 16, MINT)
+		label(410, 178 + i * 31, tips[i][1], 15, WHITE)
 	button(527, 605, 226, 44, "Back", "help", false, true)
 
 

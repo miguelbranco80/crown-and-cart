@@ -601,7 +601,7 @@ func select_at(e):
 				tab = "Train" if u.kind in ["Hall", "Stable", "Works"] else "Build"
 
 
-func issue(pos,screen=null,via_map=false):
+func issue(pos,screen=null,via_map=false,append=false):
 	var units=selection()
 	if units.is_empty():
 		say("Select your troops first")
@@ -627,8 +627,11 @@ func issue(pos,screen=null,via_map=false):
 	elif unit and unit.kind=="Cart" and units.size()==1 and units.front().id==unit.id:
 		mode="harvest"
 		p=null
-	game.order(units,mode,p,target)
-	if units.size()==1:
+	var accepted=game.order(units,mode,p,target,append)
+	if not accepted:say("Route full    •    Up to %d queued orders" % Battle.MAX_ORDERS)
+	elif append and units.any(func(u):return not u.orders.is_empty()):
+		say("Order queued    •    Shift + right-click for another waypoint",1.58)
+	elif units.size()==1:
 		var u=units.front()
 		if u.kind=="Castle":
 			say("Carts will head to this mine" if u.rally!=null else "New carts will find the nearest mine",2.)
@@ -688,12 +691,12 @@ func _input(e):
 		return
 	if not photo and MAP.has_point(e.position):
 		if e.button_index == MOUSE_BUTTON_LEFT and marching:
-			issue(map_pos(e.position),null,true)
+			issue(map_pos(e.position),null,true,e.shift_pressed)
 		elif e.button_index == MOUSE_BUTTON_LEFT:
 			camera = map_pos(e.position)
 			map_drag = true
 		elif e.button_index == MOUSE_BUTTON_RIGHT:
-			issue(map_pos(e.position),null,true)
+			issue(map_pos(e.position),null,true,e.shift_pressed)
 		return
 	if not photo and not VIEW.has_point(e.position):
 		return
@@ -705,7 +708,7 @@ func _input(e):
 			camera+=pos-stage.pick_ground(e.position)
 			align_camera()
 		MOUSE_BUTTON_RIGHT:
-			issue(pos,e.position)
+			issue(pos,e.position,false,e.shift_pressed)
 		MOUSE_BUTTON_LEFT:
 			if placing != "":
 				var p=Vector2i(pos.round())
@@ -718,6 +721,6 @@ func _input(e):
 				else:
 					say(error)
 			elif marching:
-				issue(pos,e.position)
+				issue(pos,e.position,false,e.shift_pressed)
 			else:
 				drag = e.position

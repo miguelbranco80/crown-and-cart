@@ -38,6 +38,7 @@ func spawn(kind, side, p, building = false):
 		hp = 10.0 if building else float(d.hp),
 		left = float(d.time) if building else 0.0,
 		queue = [],
+		orders = [],
 		repairing = false,
 		work = 0.0,
 		rally = null,
@@ -255,7 +256,12 @@ func step():
 	separate()
 
 
-func order(units, mode, p = null, target = 0):
+const MAX_ORDERS=16
+
+# Issue once per formation. Each member gets an independent slot at each
+# waypoint, allowing a straggler to finish its route after a faster rider.
+func order(units, mode, p = null, target = 0, append=false):
+	var full=false
 	var slots = []
 	var center = null
 	if mode in ["move", "march"]:
@@ -277,19 +283,41 @@ func order(units, mode, p = null, target = 0):
 			continue
 		if u.kind == "Cart" and mode in ["march", "attack"]:
 			continue
-		u.mode = mode
-		u.column = center
-		u.target = target
-		u.goal = p
-		if not slots.is_empty():
-			u.goal = slots.pop_front()
-		if u.kind == "Cart":
-			u.loading = 0
-			if mode == "harvest":
-				u.mine = p
-		elif mode == "harvest":
-			u.mode = "march"
-			u.goal = land.nearest(p)
+		var command={mode=mode,column=center,target=target,goal=p}
+		if not slots.is_empty():command.goal=slots.pop_front()
+		if mode=="harvest" and u.kind!="Cart":
+			command.mode="march"
+			command.goal=land.nearest(p)
+		if append and u.mode in ["march","move","attack"] and mode!="hold":
+			if u.orders.size()>=MAX_ORDERS:full=true
+			else:u.orders.append(command)
+		else:
+			u.orders.clear()
+			apply_command(u,command)
+	return not full
+
+
+func apply_command(u,command):
+	u.mode=command.mode
+	u.column=command.column
+	u.target=command.target
+	u.goal=command.goal
+	if u.kind=="Cart":
+		u.loading=0.
+		if u.mode=="harvest":u.mine=u.goal
+
+
+func next_order(u):
+	while not u.orders.is_empty():
+		var command=u.orders.pop_front()
+		if command.mode=="attack" and not actors.has(command.target):continue
+		apply_command(u,command)
+		return
+	u.mode="guard"
+	u.target=0
+	u.column=null
+	u.goal=null
+
 
 
 func distance(u, v):
@@ -380,11 +408,12 @@ func act(u):
 		u.goal = land.nearest(u.goal)
 	if u.mode == "move":
 		if travel(u, u.goal):
-			u.mode = "guard"
+			next_order(u)
 		return
 	var v = actors.get(u.target)
 	if v == null and u.mode == "attack":
-		u.mode = "guard"
+		next_order(u)
+		return
 	if u.mode != "attack":
 		var reach = d.reach if static_defense or u.mode == "hold" else maxf(5, d.reach + 0.6)
 		if v == null or distance(u, v) > reach + 0.5 or (tick + u.id) % 8 == 0:
@@ -407,7 +436,7 @@ func act(u):
 	elif u.mode == "assault":
 		travel(u, u.goal, 2)
 	elif u.mode == "march" and travel(u, u.goal):
-		u.mode = "guard"
+		next_order(u)
 
 
 # Soft separation allows two columns to pass each other on a bridge.

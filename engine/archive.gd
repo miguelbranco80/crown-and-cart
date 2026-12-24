@@ -28,6 +28,7 @@ static func world(data):
 	g.land.mines=data.mines.duplicate()
 	g.land.occupied.clear()
 	for u in g.actors.values():
+		if not u.has("orders"):u.orders=[]
 		if u.kind=="Castle":g.castles[u.side]=u
 		if Rules.DATA[u.kind].has("radius"):
 			g.land.block(Vector2i(u.pos),Rules.DATA[u.kind].radius,true)
@@ -54,6 +55,15 @@ static func valid_unit(id,u):
 	if u.mode in ["move","march","assault"] and not cell(u.goal):return false
 	for k in ["mine","column","rally","goal"]:
 		if u[k]!=null and not u[k] is Vector2i:return false
+	var orders=u.get("orders",[])
+	if not orders is Array or orders.size()>Match.MAX_ORDERS:return false
+	for command in orders:
+		if not command is Dictionary or not command.has_all(["mode","target","column","goal"]):return false
+		if command.mode not in ["move","march","attack","harvest"] or not command.target is int:return false
+		if command.mode=="harvest" and u.kind!="Cart":return false
+		if command.mode in ["move","march"] and not cell(command.goal):return false
+		for k in ["goal","column"]:
+			if command[k]!=null and not command[k] is Vector2i:return false
 	for name in u.queue:
 		if name not in Rules.UNITS or Rules.DATA[name].from!=u.kind:return false
 	return true

@@ -43,5 +43,12 @@ func test():
 	assert(app.selection().size()==2)
 	g.order(app.selection(),"harvest")
 	assert(app.selection()[0].mode=="attack")
+	right.shift_pressed=true
+	right.position=app.MAP.position+(Vector2(17,19)+Vector2(.5,.5))*4.
+	app._input(right)
+	assert(app.field.route().size()==3)
+	assert(app.field.route().back()==Vector2(17,19))
+	app.action("hold")
+	assert(app.field.route().is_empty())
 	print("Ore clicks at twelve angles, minimap mines and attacks, double-click same type passed")
 	quit()
