@@ -62,10 +62,12 @@ func think(game):
 			u.mode = "assault"
 			u.goal = Vector2i(enemy.pos)
 	var carts = game.find(side, "Cart").size() + keep.queue.size()
+	if not carts:
+		if game.land.mines.values().any(func(gold):return gold>0):
+			restart_trade(game)
+		return
 	if carts < [1, 2, 3][level] and game.tick > 100:
 		game.train(side, "Cart")
-		if carts == 0:
-			return
 	var built = {}
 	for i in PLANS.size():
 		var kind = PLANS[i][0]
@@ -140,3 +142,32 @@ func raid_mines(game, army):
 			scouts.erase(u.id)
 			u.mode = "assault"
 			u.goal = game.land.homes[1 - side]
+
+
+# A cart raid hurts. Recover using actual queue refunds or sales, with
+# a dry run first so a penniless lord never dismantles the whole base.
+func restart_trade(game):
+	var needed=game.DATA.Cart.cost-game.gold[side]
+	var space=game.capacity(side)-game.population(side)
+	var remove=[]
+	var refunds=[]
+	for kind in ["Works","Stable","Hall"]:
+		for site in game.find(side,kind):
+			for i in range(site.queue.size()-1,-1,-1):
+				if needed<=0 and space>0:break
+				needed-=game.DATA[site.queue[i]].cost
+				space+=1
+				refunds.append(site)
+	if space<=0:return false
+	if needed>0:
+		for kind in ["Depot","Tower","Works","Stable","Hall"]:
+			for site in game.find(side,kind,false):
+				if needed<=0:break
+				if game.refund(site)==0:continue
+				remove.append(site)
+				needed-=game.refund(site)
+			if needed<=0:break
+	if needed>0:return false
+	for site in refunds:game.cancel(site)
+	for site in remove:game.sell(site)
+	return game.train(side,"Cart")==""
