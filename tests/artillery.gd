@@ -15,14 +15,13 @@ func _init():
 		game.order([escape],"move",Vector2i(23,6))
 		game.order([straggler],"hold")
 		game.order([ally],"hold")
+		# Suppress other attacks before the first tick. An arrow already
+		# in flight still lands when its shooter's cooldown changes.
+		for u in [ally,straggler,target,escape]:u.cool=10.
 		shooter.cool=0.
 		game.step()
-		assert(game.missiles.size()==1 and target.hp==550)
+		assert(game.missiles.size()==1 and target.hp==550 and game.arrows.is_empty())
 		game.damage(1,shooter,200)
-		# Isolate the shell from the unrelated attacks.
-		ally.cool=10.
-		straggler.cool=10.
-		target.cool=10.
 		var old=Vector3(ally.hp,straggler.hp,escape.hp)
 		for k in 10:game.step()
 		assert(target.hp==550 and not game.missiles.is_empty())
