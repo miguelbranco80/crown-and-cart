@@ -16,12 +16,14 @@ func run():
 	fx.reset(stage)
 	var a={kind="Bow",pos=Vector2(27,19)}
 	var b={kind="Pike",pos=Vector2(32,19)}
-	fx.strike(a,b)
-	fx.update(null,.11)
+	var shot={kind=a.kind,from=a.pos,aim=b.pos,target_kind=b.kind}
+	var path=fx.arrow_path(shot)
+	assert(fx.arc(path,.5).y>path.start.y)
+	fx.shaft(shot,.37)
 	assert(fx.shafts.count==1 and fx.glow.count>0)
-	var shot=fx.projectiles[0]
-	assert(fx.arc(shot,.5).y>shot.start.y)
-	fx.update(null,.25)
+	fx.pin(shot)
+	fx.strike(b,a)
+	fx.update(null,.11)
 	assert(fx.projectiles.is_empty() and not fx.particles.is_empty())
 	fx.update(null,.02)
 	assert(fx.mist.count>0 and fx.glow.count>0)

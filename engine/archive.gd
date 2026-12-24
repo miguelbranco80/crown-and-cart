@@ -16,6 +16,7 @@ const MODES=["guard","harvest","move","hold","march","attack","assault"]
 static func snapshot(game,lord):
 	var data={version=FORMAT,map=game.land.index,level=lord.level,mines=game.land.mines}
 	for key in COUNTERS:data[key]=game.get(key)
+	data.arrows=game.arrows
 	for key in TACTICS:data[key]=lord.get(key)
 	return data.duplicate(true)
 
@@ -25,6 +26,7 @@ static func world(data):
 	var ai=Lord.new(data.level)
 	for key in COUNTERS:g.set(key,data[key].duplicate(true) if typeof(data[key]) in [TYPE_ARRAY,TYPE_DICTIONARY] else data[key])
 	for key in TACTICS:ai.set(key,data[key].duplicate(true) if key=="scouts" else data[key])
+	g.arrows=data.get("arrows",[]).duplicate(true)
 	g.land.mines=data.mines.duplicate()
 	g.land.occupied.clear()
 	for u in g.actors.values():
@@ -94,11 +96,21 @@ static func valid(data):
 			if u.pos!=Vector2(land.homes[u.side]):return false
 			forts[u.side]+=1
 	if forts!=[1,1] or not data.missiles is Array:return false
+	var arrows = data.get("arrows",[])
+	if not arrows is Array or arrows.size()>2600:return false
 	for shell in data.missiles:
-		if not shell is Dictionary or not shell.has_all(["source","side","kind","from","aim","target_kind","start","steps"]):return false
-		if shell.kind!="Onager" or shell.side not in [0,1] or not Rules.DATA.has(shell.target_kind):return false
-		if not shell.aim is Vector2 or not shell.from is Vector2 or not shell.aim.is_finite() or not shell.from.is_finite():return false
-		if not shell.start is int or not shell.steps is int or shell.steps<1:return false
+		if not valid_shot(shell) or shell.kind!="Onager":return false
+	for shot in arrows:
+		if not valid_shot(shot) or shot.kind not in ["Bow","Tower","Castle"]:return false
+		if not shot.get("target") is int or shot.steps<2 or shot.steps>5:return false
+	return true
+
+
+static func valid_shot(shell):
+	if not shell is Dictionary or not shell.has_all(["source","side","kind","from","aim","target_kind","start","steps"]):return false
+	if not shell.source is int or shell.side not in [0,1] or not Rules.DATA.has(shell.target_kind):return false
+	if not shell.aim is Vector2 or not shell.from is Vector2 or not shell.aim.is_finite() or not shell.from.is_finite():return false
+	if not shell.start is int or not shell.steps is int or shell.steps<1:return false
 	return true
 
 static func digest(buffer):

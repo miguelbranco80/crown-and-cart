@@ -252,6 +252,14 @@ func tick_game():
 	if game.tick % 3 == 0:
 		field.sight()
 	for e in game.events:
+		if e[0]=="pin":
+			var shot=e[1]
+			var victim=e[2]
+			if field.visible_cells.has(Vector2i(shot.aim.round())):
+				stage.effects.pin(shot)
+			if victim and (victim.kind=="Cart" or game.DATA[victim.kind].has("radius")):
+				warn(victim,"Your "+victim.kind+" is under attack!")
+			continue
 		if e[0]=="impact":
 			var aim=e[1].aim
 			if field.visible_cells.has(Vector2i(aim.round())):
@@ -260,6 +268,11 @@ func tick_game():
 			continue
 		var u = e[1]
 		var p = u.pos
+		if e[0]=="loose":
+			if field.visible_cells.has(Vector2i(p.round())) and VIEW.has_point(stage.project(stage.surface.world(p))):
+				sound.engage()
+				sound.play("arrow",-14.,.886+.037*(u.id%7))
+			continue
 		if e[0]=="launch":
 			if field.known(u) and VIEW.has_point(stage.project(stage.surface.world(p))):
 				sound.play("build",-12.,.57)
@@ -273,7 +286,7 @@ func tick_game():
 			var heard=field.visible_cells.has(Vector2i(p.round())) or field.visible_cells.has(Vector2i(e[2].pos.round()))
 			if heard and VIEW.has_point(stage.project(stage.surface.world(p))):
 				sound.engage()
-				var key="ram" if u.kind=="Ram" else "arrow" if game.DATA[u.kind].reach>3 else "clash"
+				var key="ram" if u.kind=="Ram" else "clash"
 				sound.play(key,-11. if key=="ram" else -14.,.886+.037*(u.id%7))
 			if field.known(u) or field.known(e[2]):
 				stage.effects.strike(u,e[2])

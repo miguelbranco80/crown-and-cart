@@ -14,6 +14,7 @@ var tick := 0
 var winner := -1
 var events := []
 var missiles := []
+var arrows := []
 
 
 func _init(which = 0):
@@ -268,6 +269,7 @@ func step():
 		return
 	tick += 1
 	resolve_missiles()
+	if winner<0:resolve_arrows()
 	for u in actors.values():
 		if u.hp <= 0 or winner >= 0:
 			continue
@@ -385,10 +387,36 @@ func strike(u, v):
 		amount *= 1.5
 	if u.kind == "Ram" and not DATA[v.kind].has("radius"):
 		amount = 6
-	if d.reach > 3 and (v.kind == "Ram" or DATA[v.kind].has("radius")):
-		amount *= 0.35
+	if d.reach > 3:
+		var flight = clampi(roundi(distance(u,v) * .64),2,5)
+		var shot = {source=u.id,side=u.side,kind=u.kind,from=u.pos,aim=v.pos,target=v.id,
+			target_kind=v.kind,start=tick,steps=flight}
+		arrows.append(shot)
+		events.append(["loose",u,shot])
+		return
 	events.append(["strike", u, v])
 	damage(u.side,v,amount)
+
+
+# Archery is targeted. Resolve after a short draw and the travel time, so
+# deaths and hit reactions coincide with the arrival of a visible shaft.
+func resolve_arrows():
+	for i in range(arrows.size()-1,-1,-1):
+		var shot = arrows[i]
+		var target = actors.get(shot.target)
+		if target:
+			shot.aim = target.pos
+		if tick < shot.start+1+shot.steps:
+			continue
+		arrows.remove_at(i)
+		events.append(["pin",shot,target])
+		if not target or target.side==shot.side:
+			continue
+		var amount = DATA[shot.kind].damage
+		if target.kind=="Ram" or DATA[target.kind].has("radius"):
+			amount *= .35
+		damage(shot.side,target,amount)
+		if winner>=0:return
 
 
 # Stones travel towards a fixed position. They stay in flight if the

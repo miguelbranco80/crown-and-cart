@@ -1,6 +1,6 @@
 extends Node3D
-## The simulation reports confirmed hits. Tracers and impacts are replicas of
-## those events and never change health, targeting or the match clock.
+## The simulation owns archery, artillery and damage. Sample each trajectory
+## with the same interpolation fraction as the people and the cart wheels.
 const Rules=preload("res://engine/rules.gd")
 const Kit=preload("res://art/mesh.gd")
 const Batch=preload("res://art/batch.gd")
@@ -93,28 +93,53 @@ func burst(p,strong=false):
 			emit("chip",p,velocity*1.42,.46,rng.randf_range(.036,.121),Color("a4835c").lightened(rng.randf_range(-.12,.32)),9.81)
 		emit("puff",p,velocity*.42,rng.randf_range(.34,.63),scale*rng.randf_range(.45,.72),Color(DUST,.415))
 
-func strike(u,v):
-	var distance=u.pos.distance_to(v.pos)
-	var dir=Vector3(v.pos.x-u.pos.x,0,v.pos.y-u.pos.y).normalized()
-	var wall=Rules.DATA[v.kind].get("radius",-1)
+func contact(a,kind,b,arrow):
+	var dir=Vector3(b.x-a.x,0,b.y-a.y).normalized()
+	var wall=Rules.DATA[kind].get("radius",-1)
 	var depth=wall+.32 if wall>=0 else .16
 	var near_face=depth/maxf(.707,maxf(absf(dir.x),absf(dir.z)))
-	var offset=.65 if v.kind=="Rider" else .49
-	if wall>=0:offset=.73
-	var dest=stage.surface.world(v.pos,offset)-dir*near_face
+	var offset=.65 if kind in ["Rider","Cart"] else .49
+	if wall>=0:offset=1.08 if arrow else .73
+	return stage.surface.world(b,offset)-dir*near_face
+
+
+func strike(u,v):
+	var dest=contact(u.pos,v.kind,v.pos,false)
 	if not DETAIL.grow(350).has_point(stage.project(dest)):return
-	var ranged=Rules.DATA[u.kind].reach>3
-	var radius=Rules.DATA[u.kind].get("radius",-1)
+	projectiles.append({finish=dest,elapsed=0.,span=.064,heavy=u.kind=="Ram" or Rules.DATA[v.kind].has("radius")})
+
+
+func arrow_path(shot):
+	var dir=Vector3(shot.aim.x-shot.from.x,0,shot.aim.y-shot.from.y).normalized()
+	var radius=Rules.DATA[shot.kind].get("radius",-1)
 	var height=.68 if radius<0 else (2.84 if radius>0 else 1.85)
-	var origin=stage.surface.world(u.pos,height)+dir*(radius+.11 if radius>=0 else .448)
-	if wall>=0 and ranged:dest.y+=.35
-	projectiles.append({
-		start=origin,finish=dest,elapsed=0.,span=clampf(distance*.064,.126,.46) if ranged else .064,
-		flying=ranged,hump=clampf(distance*.196,.33,1.41),heavy=u.kind=="Ram" or wall>=0
-	})
+	var start=stage.surface.world(shot.from,height)+dir*(radius+.11 if radius>=0 else .448)
+	var end=contact(shot.from,shot.target_kind,shot.aim,true)
+	return {start=start,finish=end,hump=clampf(start.distance_to(end)*.191,.164,1.31)}
+
 
 func arc(f,t):
 	return f.start.lerp(f.finish,t)+U*(4.*t*(1.-t)*f.hump)
+
+
+func shaft(shot,t):
+	var f=arrow_path(shot)
+	var p=arc(f,t)
+	if not DETAIL.has_point(stage.project(p)):return
+	var back=arc(f,maxf(0.,t-.044))
+	var axis=Basis(Quaternion(Vector3.BACK,(p-back).normalized())) if p!=back else Basis.IDENTITY
+	shafts.put(p,axis,Color.WHITE)
+	for j in 5:
+		var tail=arc(f,maxf(0.,t-.052*(j+1)))
+		glow.streak(p,tail,.042,Color(SPARK,.64-j*.116))
+		p=tail
+
+
+func pin(shot):
+	var p=contact(shot.from,shot.target_kind,shot.aim,true)
+	if DETAIL.has_point(stage.project(p)):
+		burst(p,Rules.DATA[shot.target_kind].has("radius"))
+
 
 func trajectories(dt):
 	for i in range(projectiles.size()-1,-1,-1):
@@ -123,16 +148,7 @@ func trajectories(dt):
 		if f.elapsed>=f.span:
 			burst(f.finish,f.heavy)
 			projectiles.remove_at(i)
-		elif f.flying:
-			var t=f.elapsed/f.span
-			var p=arc(f,t)
-			var back=arc(f,maxf(0.,t-.06))
-			var axis=Basis(Quaternion(Vector3.BACK,(p-back).normalized())) if p!=back else Basis.IDENTITY
-			shafts.put(p,axis,Color.WHITE)
-			for j in 5:
-				var tail=arc(f,maxf(0.,t-.06*(j+1)))
-				glow.streak(p,tail,.044,Color(SPARK,.71-j*.128))
-				p=tail
+
 
 func fall(node,kind):
 	var p=node.position
@@ -200,6 +216,12 @@ func rock_path(shell,t):
 	return (start+dir*.395).lerp(end,t)+U*(4.*t*(1.-t)*apex)
 
 func volleys(field):
+	for shot in field.game.arrows:
+		var t=(field.game.tick-shot.start-1+field.blend)/shot.steps
+		if t<=0.:continue
+		var pos=shot.from.lerp(shot.aim,t)
+		if field.visible_cells.has(Vector2i(pos.round())):
+			shaft(shot,t)
 	for shell in field.game.missiles:
 		var tick=field.game.tick-shell.start+field.blend
 		var t=clampf((tick-.92)/(shell.steps-.92),0.,1.)
