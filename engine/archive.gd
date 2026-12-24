@@ -52,6 +52,8 @@ static func valid_unit(id,u):
 		if not number(u[k]):return false
 	var d=Rules.DATA[u.kind]
 	if u.hp<=0 or u.hp>d.hp or u.left<0 or u.left>d.time:return false
+	if u.has("station") and not cell(u.station):return false
+	if u.has("heading") and (not u.heading is Vector2 or not u.heading.is_finite()):return false
 	if u.mode not in MODES or not u.queue is Array or u.queue.size()>5:return false
 	if u.mode=="harvest" and u.kind!="Cart":return false
 	if u.mode in ["move","march","assault"] and not cell(u.goal):return false
@@ -62,6 +64,7 @@ static func valid_unit(id,u):
 	for command in orders:
 		if not command is Dictionary or not command.has_all(["mode","target","column","goal"]):return false
 		if command.mode not in ["move","march","attack","harvest"] or not command.target is int:return false
+		if command.has("facing") and (not command.facing is Vector2 or not command.facing.is_finite()):return false
 		if command.mode=="harvest" and u.kind!="Cart":return false
 		if command.mode in ["move","march"] and not cell(command.goal):return false
 		for k in ["goal","column"]:

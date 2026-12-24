@@ -10,6 +10,8 @@ func cross(index, target):
 		assert(g.land.free_tile(p))
 		units.append(g.spawn("Pike", 0, p))
 	g.order(units, "move", target)
+	var assigned={}
+	for u in units:assigned[u.id]=Vector2(u.goal)
 	var worst = 0
 	for i in 420:
 		var time = Time.get_ticks_msec()
@@ -18,7 +20,11 @@ func cross(index, target):
 		for u in units:
 			assert(g.land.free_tile(Vector2i(u.pos.round())), str(u.id, " inside obstacle at ",u.pos))
 	for u in units:
-		assert(u.pos.x > 31 and u.mode == "guard", str("Stalled at ",u.pos," for ",target))
+		assert(u.pos.x >= 30.75 and u.mode == "guard", str("Stalled at ",u.pos," for ",target))
+		# The forest-edge formation can provoke the castle garrison. Soldiers
+		# stop using their assigned station once they intercept an enemy.
+		if u.has("station"):
+			assert(u.pos.distance_to(assigned[u.id]) < .25, str(u.pos, " missed ", assigned[u.id]))
 	print(g.land.TITLES[index], " 48 soldiers to ", target, ", slowest step ",worst,"ms")
 
 

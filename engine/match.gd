@@ -1,4 +1,5 @@
 extends RefCounted
+const Formation = preload("res://engine/formation.gd")
 const Land = preload("res://engine/land.gd")
 const Rules = preload("res://engine/rules.gd")
 const DATA = Rules.DATA
@@ -175,6 +176,12 @@ func production(b):
 
 func travel(u, p, radius = -1):
 	var step
+	# Once a soldier leaves the shared column for its rank, keep following
+	# the individual goal even when a detour leads away from the center.
+	if u.column!=null and u.mode in ["move","march"] and u.target==0:
+		var threshold=maxf(6.,Vector2(p).distance_to(Vector2(u.column))+1.35)
+		if u.pos.distance_squared_to(Vector2(u.column))<=threshold*threshold:
+			u.column=null
 	if radius < 0 and u.pos.distance_squared_to(Vector2(p)) <= 49 and land.clear_line(u.pos, Vector2(p)):
 		step = Vector2(p)
 	elif (
@@ -289,19 +296,16 @@ const MAX_ORDERS=16
 
 # Issue once per formation. Each member gets an independent slot at each
 # waypoint, allowing a straggler to finish its route after a faster rider.
-func order(units, mode, p = null, target = 0, append=false):
+func arrangement(units,mode,p,shape=0,facing=Vector2.ZERO,append=false):
+	return Formation.plan(land,units,land.nearest(p),shape,facing,append,mode=="march")
+
+
+func order(units, mode, p = null, target = 0, append=false, layout={}):
 	var full=false
-	var slots = []
-	var center = null
-	if mode in ["move", "march"]:
-		center = land.nearest(p)
-		slots.append(center)
-		for r in range(1, 12):
-			if slots.size() >= units.size():
-				break
-			for t in land.cells(land.footprint(center, r)):
-				if t not in slots and land.free_tile(t):
-					slots.append(t)
+	var center=null
+	if mode in ["move","march"]:
+		if layout.is_empty():layout=arrangement(units,mode,p,0,Vector2.ZERO,append)
+		center=layout.get("center",land.nearest(p))
 	for u in units:
 		if mode=="harvest" and p==null and u.kind!="Cart":continue
 		if DATA[u.kind].has("radius"):
@@ -313,7 +317,9 @@ func order(units, mode, p = null, target = 0, append=false):
 		if u.kind == "Cart" and mode in ["march", "attack"]:
 			continue
 		var command={mode=mode,column=center,target=target,goal=p}
-		if not slots.is_empty():command.goal=slots.pop_front()
+		if not layout.is_empty() and layout.slots.has(u.id):
+			command.goal=layout.slots[u.id]
+			command.facing=layout.facing
 		if mode=="harvest" and u.kind!="Cart":
 			command.mode="march"
 			command.goal=land.nearest(p)
@@ -327,7 +333,9 @@ func order(units, mode, p = null, target = 0, append=false):
 
 
 func apply_command(u,command):
+	u.erase("station")
 	u.mode=command.mode
+	u.heading=command.get("facing",Vector2.ZERO)
 	u.column=command.column
 	u.target=command.target
 	u.goal=command.goal
@@ -342,6 +350,9 @@ func next_order(u):
 		if command.mode=="attack" and not actors.has(command.target):continue
 		apply_command(u,command)
 		return
+	# Keep a rank in order while other soldiers file through it.
+	if u.mode in ["march","move"] and u.kind!="Cart" and u.get("heading",Vector2.ZERO)!=Vector2.ZERO:
+		u.station=u.goal
 	u.mode="guard"
 	u.target=0
 	u.column=null
@@ -475,6 +486,7 @@ func act(u):
 			v = acquire(u, reach)
 			u.target = v.id if v else 0
 	if v:
+		u.erase("station")
 		var dist = distance(u, v)
 		if dist<d.get("minimum",0.):
 			# A close attacker can pin artillery. A march should still advance.
@@ -488,6 +500,11 @@ func act(u):
 				strike(u, v)
 		elif not static_defense and u.mode != "hold":
 			travel(u, Vector2i(v.pos.round()), DATA[v.kind].get("radius", -1))
+	elif u.mode=="guard" and u.has("station"):
+		if not land.free_tile(u.station):
+			u.erase("station")
+		elif u.pos.distance_squared_to(Vector2(u.station))>.0004:
+			travel(u,u.station)
 	elif u.mode == "assault":
 		travel(u, u.goal, 2)
 	elif u.mode == "march" and travel(u, u.goal):
@@ -507,7 +524,10 @@ func separate():
 					var offset = u.pos - v.pos
 					if offset.length_squared() >= 0.64:
 						continue
-					var push = offset.normalized() * (0.8 - offset.length()) * 0.35
+					var force=.35
+					if u.side==v.side and (u.has("station") or v.has("station")):
+						force=.074
+					var push = offset.normalized() * (0.8 - offset.length()) * force
 					if push == Vector2.ZERO:
 						push = Vector2(0.12, 0.08)
 					if land.free_tile(Vector2i((u.pos + push).round())):

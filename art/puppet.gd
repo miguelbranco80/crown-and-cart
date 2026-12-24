@@ -251,6 +251,8 @@ func follow(u, pos, goal, t, dt, delay, surface, blend):
 			rotation.y=rotate_toward(rotation.y,atan2(motion.x,motion.y),dt*5.18)
 		else:
 			rotation.y = lerp_angle(rotation.y, atan2(motion.x, motion.y), minf(1, dt * 10.))
+	elif u.mode=="guard" and u.get("heading",Vector2.ZERO)!=Vector2.ZERO:
+		rotation.y=rotate_toward(rotation.y,atan2(u.heading.x,u.heading.y),dt*5.31)
 	prev = pos
 	# Keep heading and cadence continuous off camera. Defer solving all
 	# joint transforms and sampling the contact plane until they can be seen.
