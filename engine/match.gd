@@ -13,6 +13,7 @@ var castles := []
 var tick := 0
 var winner := -1
 var events := []
+var missiles := []
 
 
 func _init(which = 0):
@@ -238,6 +239,7 @@ func step():
 	if winner >= 0:
 		return
 	tick += 1
+	resolve_missiles()
 	for u in actors.values():
 		if u.hp <= 0 or winner >= 0:
 			continue
@@ -301,11 +303,11 @@ func acquire(u, reach):
 		if u.side == v.side or absf(u.pos.x - v.pos.x) > reach + 2:
 			continue
 		var dist = distance(u, v)
-		if dist > reach:
+		if dist > reach or dist < DATA[u.kind].get("minimum",0.):
 			continue
 		var score = dist
 		if DATA[v.kind].has("radius"):
-			score += -6 if u.kind == "Ram" else 2
+			score += -6 if u.kind in ["Ram","Onager"] else 2
 		if score < best:
 			choice = v
 			best = score
@@ -314,27 +316,58 @@ func acquire(u, reach):
 
 func strike(u, v):
 	var d = DATA[u.kind]
+	u.cool = d.delay
+	if d.has("flight"):
+		var shell={source=u.id,side=u.side,kind=u.kind,from=u.pos,aim=v.pos,start=tick,steps=roundi(d.flight/DT)}
+		missiles.append(shell)
+		events.append(["launch",u,shell])
+		return
 	var amount = d.damage
 	if u.kind == "Pike" and v.kind == "Rider":
 		amount *= 2
-	if u.kind == "Rider" and v.kind in ["Bow", "Cart"]:
+	if u.kind == "Rider" and v.kind in ["Bow", "Cart","Onager"]:
 		amount *= 1.5
 	if u.kind == "Ram" and not DATA[v.kind].has("radius"):
 		amount = 6
 	if d.reach > 3 and (v.kind == "Ram" or DATA[v.kind].has("radius")):
 		amount *= 0.35
-	u.cool = d.delay
+	events.append(["strike", u, v])
+	damage(u.side,v,amount)
+
+
+# Stones travel towards a fixed position. They stay in flight if the
+# launcher is destroyed. Events carry values, never a dead actor reference.
+func resolve_missiles():
+	for i in range(missiles.size()-1,-1,-1):
+		var shell=missiles[i]
+		if tick<shell.start+shell.steps:continue
+		missiles.remove_at(i)
+		events.append(["impact",shell])
+		var d=DATA[shell.kind]
+		for target in actors.values():
+			if target.side==shell.side:continue
+			var offset=(target.pos-shell.aim).abs()
+			var wall=DATA[target.kind].get("radius",-1)
+			var dist=(offset-Vector2.ONE*maxi(0,wall)).max(Vector2.ZERO).length()
+			if dist>d.splash:continue
+			var damage_scale=1. if wall>=0 else .59
+			var amount=d.damage*damage_scale*(1.-.69*dist/d.splash)
+			damage(shell.side,target,amount)
+			events.append(["bombard",target])
+			if winner>=0:return
+
+
+func damage(side,v,amount):
 	v.hp -= amount
 	v.hit = 0.38
-	events.append(["strike", u, v])
 	if v.hp <= 0:
 		events.append(["lost", v])
-		kills[u.side] += 1
+		kills[side] += 1
 		actors.erase(v.id)
 		if DATA[v.kind].has("radius"):
 			land.block(Vector2i(v.pos), DATA[v.kind].radius, false)
 		if v.kind == "Castle":
-			winner = u.side
+			winner = side
 
 
 func act(u):
@@ -358,6 +391,11 @@ func act(u):
 			u.target = v.id if v else 0
 	if v:
 		var dist = distance(u, v)
+		if dist<d.get("minimum",0.):
+			# A close attacker can pin artillery. A march should still advance.
+			if u.mode=="march":travel(u,u.goal)
+			elif u.mode=="assault":travel(u,u.goal,2)
+			return
 		if dist <= d.reach:
 			if v.pos.x != u.pos.x:
 				u.face = signf(v.pos.x - u.pos.x)

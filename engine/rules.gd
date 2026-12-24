@@ -1,7 +1,8 @@
 extends RefCounted
 
 const BUILDINGS = ["Hall", "Farm", "Tower", "Stable", "Works", "Depot"]
-const UNITS = ["Pike", "Bow", "Rider", "Ram", "Cart"]
+const UNITS = ["Pike", "Bow", "Rider", "Ram", "Cart", "Onager"]
+const FIGHTERS = ["Pike", "Bow", "Rider", "Ram", "Onager"]
 const DATA = {
 	"Castle":
 	{
@@ -51,7 +52,7 @@ const DATA = {
 		time = 12,
 		radius = 1,
 		requires = "Stable",
-		info = "Builds heavy battering rams."
+		info = "Builds rams and long-range onagers."
 	},
 	"Depot":
 	{
@@ -108,6 +109,21 @@ const DATA = {
 		reach = 1.55,
 		delay = 1.7,
 		info = "Siege ram. Resists arrows, weak against troops."
+	},
+	"Onager":
+	{
+		hp = 176,
+		cost = 330,
+		time = 14,
+		from = "Works",
+		speed = 1.19,
+		damage = 82,
+		reach = 8.3,
+		minimum = 2.8,
+		splash = 1.47,
+		delay = 4.7,
+		flight = 1.1,
+		info = "Lobs stones over defenses. Keep enemies at least 3 tiles away."
 	},
 	"Cart":
 	{
