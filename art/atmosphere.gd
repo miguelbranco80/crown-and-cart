@@ -98,7 +98,9 @@ func drift_field(field):
 		if winter:
 			fx.mist.puff(xyz,.044+.021*sin(phase),Color(Color.WHITE,brightness))
 		else:
-			fx.glow.puff(xyz,.043+.014*cos(i),Color(fx.SPARK,brightness*.64))
+			var intensity=stage.sky.dusk
+			fx.glow.puff(xyz,.043+.014*cos(i)+intensity*.087,Color(fx.SPARK.lerp(Color("ffdb5d"),intensity),brightness*(.64+.36*intensity)))
+			if intensity>.07:fx.glow.puff(xyz,.381,Color(Color("ffac3b"),brightness*intensity*.418))
 
 func draw(field,dt):
 	t=field.clock
@@ -119,4 +121,5 @@ func draw(field,dt):
 		var pos=Vector3(.47,.28,.494) if sin(a*.62)>0 else Vector3(-.127,.98,.113)
 		fx.glow.puff(p+pos,.57,Color(fx.SPARK,flash),1.)
 		fx.glow.puff(p+Vector3(.269,.56,.49),.51,Color(FIRE,.43))
+	stage.sky.lights(field,fx)
 	drift_field(field)

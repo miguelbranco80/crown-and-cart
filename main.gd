@@ -343,6 +343,11 @@ func action(key, batch = false):
 		prepare(session.stored)
 	elif key=="settings":
 		settings=not settings
+	elif key.begins_with("sky"):
+		stage.sky.mode=int(key[-1])
+		if game and state not in ["menu","loading"]:
+			field.animate(0.)
+		say("Lighting    •    "+stage.sky.MODES[stage.sky.mode])
 	elif key.begins_with("quality") and key!="quality":
 		set_quality(int(key[-1]))
 	elif key=="quality":
@@ -436,7 +441,7 @@ func action(key, batch = false):
 		for u in game.actors.values():
 			if u.side == 0 and u.kind in Battle.Rules.FIGHTERS:
 				selected.append(u.id)
-	if key.begins_with("quality") or key in ["sound","music"]:
+	if key.begins_with("quality") or key.begins_with("sky") or key in ["sound","music"]:
 		session.write_options(self)
 
 
@@ -464,6 +469,8 @@ func key_input(e):
 		action("load")
 	elif e.keycode==KEY_F3:
 		action("quality")
+	elif e.keycode==KEY_L and state=="battle":
+		action("sky"+str((stage.sky.mode+1)%3))
 	elif state=="pause" and e.keycode==KEY_F2:
 		action("photo")
 	elif state=="battle" and e.keycode==KEY_F2:

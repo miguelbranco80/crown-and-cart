@@ -5,6 +5,7 @@ const Valley=preload("res://art/valley.gdshader")
 const Model=preload("res://art/model.gdshader")
 const River=preload("res://art/river.gdshader")
 var cam=Camera3D.new()
+var sky=preload("res://art/daylight.gd").new()
 var sun=DirectionalLight3D.new()
 var surface
 var sightlines
@@ -27,6 +28,7 @@ var right=Vector2.RIGHT
 var down=Vector2.DOWN
 
 func _ready():
+	add_child(sky)
 	add_child(fixed)
 	add_child(company)
 	add_child(effects)
@@ -107,6 +109,7 @@ func start(source,mask):
 			groves.append([b,box.get_center(),box.size.length()*.5])
 	mats.troops=mats.model.duplicate()
 	sightlines=preload("res://art/sightlines.gd").new(self)
+	sky.begin(self)
 	company.reset(self)
 	effects.reset(self)
 
@@ -171,5 +174,6 @@ func pick_ground(screen:Vector2):
 	return pos
 
 func time(t):
+	sky.advance(t)
 	for mat in mats.values():
 		mat.set_shader_parameter("seconds",t)
