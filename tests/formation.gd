@@ -29,7 +29,7 @@ func cross(index, target):
 
 
 func _init():
-	for index in 4:
+	for index in Battle.Land.TITLES.size():
 		for target in [Vector2i(42,22), Vector2i(36,5), Vector2i(37,31)]:
 			cross(index,target)
 	quit()

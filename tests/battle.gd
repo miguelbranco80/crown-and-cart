@@ -3,7 +3,7 @@ const Battle = preload("res://engine/match.gd")
 
 
 func _init():
-	for i in 4:
+	for i in preload("res://engine/land.gd").TITLES.size():
 		var game = Battle.new(i)
 		var group = []
 		for n in 5:

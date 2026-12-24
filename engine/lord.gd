@@ -17,7 +17,7 @@ var next_wave: int
 var recruited := 0
 var raids := 0
 var scouts := {}
-const FLANK = [Vector2i(25, 6), Vector2i(26, 2), Vector2i(20, 7), Vector2i(23, 10)]
+const FLANK = [Vector2i(25, 6), Vector2i(26, 2), Vector2i(20, 7), Vector2i(23, 10), Vector2i(25,11), Vector2i(24,4)]
 
 
 func _init(difficulty = 1, team = 1):

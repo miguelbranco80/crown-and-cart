@@ -22,7 +22,7 @@ func run_delivery(g, side, name):
 
 
 func _init():
-	for i in 4:
+	for i in preload("res://engine/land.gd").TITLES.size():
 		for side in 2:
 			var g = Battle.new(i)
 			var cart = g.find(side,"Cart")[0]

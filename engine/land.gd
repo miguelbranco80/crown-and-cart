@@ -2,13 +2,24 @@ extends RefCounted
 
 const SIZE = Vector2i(60, 40)
 const AREA = Rect2i(Vector2i.ZERO, SIZE)
-const TITLES = ["Three Fords", "The Wolf's Pass", "Ambermere", "The Long March"]
+const TITLES = ["Three Fords", "The Wolf's Pass", "Ambermere", "The Long March", "Blackwood", "King's Road"]
 const NOTES = [
 	"Three bridges divide the valley. Guard the crossings.",
 	"Break through the ridge or ride around its flanks.",
 	"A deep lake divides two rich mining roads.",
-	"Open country rewards cavalry and wide formations."
+	"Open country rewards cavalry and wide formations.",
+	"Split your army around the forest to raid the mines.",
+	"Hold the arches or sweep around the outer piers."
 ]
+const TIPS = [
+	"Hold the bridges to control the valley.",
+	"Ride around the ridge to flank enemy archers.",
+	"Scout both roads around the lake.",
+	"Cavalry can catch a retreating cart.",
+	"Patrol both bends. Riders can turn the far corner unseen.",
+	"A tower on the central road can cover more than one arch."
+]
+const PIERS=[6,12,17,22,27,33]
 const DIRS = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
 var terrain := {}
 var ruins := []
@@ -38,6 +49,13 @@ func _init(which: int):
 				3:
 					if absf(d.x) < 6 and absf(d.y) > 14:
 						terrain[p] = "rock"
+				4:
+					if thicket(p,d):terrain[p]="pine"
+				5:
+					if x in [29,30] and y>=PIERS[0] and y<=PIERS[-1]:
+						terrain[p]="pier" if y in PIERS else "arch"
+					elif absf(d.x)<5.5 and absf(d.x)>2.5 and absf(d.y)<10. and absf(d.y)>5.2:
+						if absf(d.y-1.18*d.x)<2.66:terrain[p]="rock"
 	if which==3:
 		# A broken arch and a half-buried nave on each flank. The two
 		# footprints always leave the road and both mining routes open.
@@ -49,6 +67,10 @@ func _init(which: int):
 	var woods = [Vector2i(3, 10), Vector2i(14, 31), Vector2i(20, 14), Vector2i(24, 3), Vector2i(6, 37)]
 	if which == 3:
 		woods = [Vector2i(12, 4), Vector2i(15, 35), Vector2i(2, 26)]
+	if which==4:
+		woods=[Vector2i(4,7),Vector2i(9,35),Vector2i(16,27),Vector2i(19,4),Vector2i(22,15)]
+	if which==5:
+		woods=[Vector2i(4,31),Vector2i(13,4),Vector2i(20,14),Vector2i(15,34)]
 	for tree in woods:
 		for x in range(-3, 4):
 			for y in range(-2, 3):
@@ -56,10 +78,29 @@ func _init(which: int):
 				if x * x + y * y * 2 <= 6 + (x + y * 3) % 4 and AREA.has_point(p) and not terrain.has(p):
 					terrain[p] = "pine"
 					terrain[mirror(p)] = "pine"
-	for p in [Vector2i(13, 15), Vector2i(7, 28), Vector2i(22, 7), Vector2i(21, 32)]:
+	var veins=[Vector2i(13,15),Vector2i(7,28),Vector2i(22,7),Vector2i(21,32)]
+	if which==4:veins=[Vector2i(13,15),Vector2i(7,28),Vector2i(21,8),Vector2i(24,29)]
+	if which==5:veins=[Vector2i(13,15),Vector2i(7,28),Vector2i(25,6),Vector2i(26,24)]
+	for p in veins:
 		mines[p] = 4500
 		mines[mirror(p)] = 4500
 
+
+# The two road centrelines share one definition with the terrain painter.
+# Rotate the upper road by 180 degrees to get the lower one.
+static func woods_road(x):
+	return 10.4+1.56*sin((x-24.)*.355)
+
+func thicket(p,d):
+	if absf(d.x)>10.:return false
+	var t=p if d.x<0 else mirror(p)
+	var upper=absf(p.y-woods_road(p.x))
+	var lower=absf(39.-p.y-woods_road(59.-p.x))
+	if minf(upper,lower)<2.17:return false
+	var edge=.59*sin(t.y*1.113)+.86*cos(t.y*.553)
+	if absf(d.y)<6.1+edge and absf(d.x)<6.25+.95*cos(t.y*1.47):return true
+	if absf(d.y)>12. and absf(d.y)<18.7 and absf(d.x)<4.9+edge:return true
+	return absf(d.x)<9.7 and absf(d.x)>6.8 and absf(d.y)>4.8 and absf(d.y)<6.99+edge
 
 # Signed distance in grid units, negative inside the water. Both the
 # simulation and the mesh generator classify banks with this same function.

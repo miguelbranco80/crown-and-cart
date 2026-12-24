@@ -2,7 +2,7 @@ extends SceneTree
 const Battle=preload("res://engine/match.gd")
 const Lord=preload("res://engine/lord.gd")
 func _init():
-	for i in 4:
+	for i in preload("res://engine/land.gd").TITLES.size():
 		var g=Battle.new(i)
 		var rival=Lord.new(1)
 		for tick in 500:

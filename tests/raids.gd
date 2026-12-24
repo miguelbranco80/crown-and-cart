@@ -4,7 +4,7 @@ const Battle = preload("res://engine/match.gd")
 
 
 func _init():
-	for i in 4:
+	for i in preload("res://engine/land.gd").TITLES.size():
 		var g = Battle.new(i)
 		var ai = Lord.new(1)
 		var rider = g.spawn("Rider", 1, Vector2i(47, 17))

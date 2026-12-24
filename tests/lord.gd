@@ -5,7 +5,7 @@ const Lord = preload("res://engine/lord.gd")
 # Passive defense leaves the initial pikes, bow and castle firing. The rival
 # must overcome them with production, real travel and damage on every map.
 func _init():
-	for i in 4:
+	for i in preload("res://engine/land.gd").TITLES.size():
 		var previous=4501
 		for difficulty in 3:
 			var game = Battle.new(i)

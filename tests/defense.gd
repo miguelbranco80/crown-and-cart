@@ -4,7 +4,7 @@ const Lord = preload("res://engine/lord.gd")
 
 
 func _init():
-	for i in 4:
+	for i in preload("res://engine/land.gd").TITLES.size():
 		for difficulty in [1, 2]:
 			var g = Battle.new(i)
 			var lord = Lord.new(difficulty)

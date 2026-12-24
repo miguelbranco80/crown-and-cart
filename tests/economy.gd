@@ -3,7 +3,7 @@ const Battle = preload("res://engine/match.gd")
 
 
 func _init():
-	for i in 4:
+	for i in preload("res://engine/land.gd").TITLES.size():
 		var game = Battle.new(i)
 		assert(game.train(0, "Bow") == "Needs Hall")
 		assert(game.build(0, "Hall", Vector2i(8, 20)) != "")

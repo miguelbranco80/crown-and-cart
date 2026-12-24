@@ -5,7 +5,7 @@ const Lord=preload("res://engine/lord.gd")
 
 
 func _init():
-	for i in 4:
+	for i in preload("res://engine/land.gd").TITLES.size():
 		var g=Battle.new(i)
 		var team=[]
 		for j in 12:

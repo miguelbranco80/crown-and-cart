@@ -5,7 +5,7 @@ const Lord=preload("res://engine/lord.gd")
 const FILE="user://archive-test.ccsav"
 
 func _init():
-	for i in 4:
+	for i in preload("res://engine/land.gd").TITLES.size():
 		var g=Match.new(i)
 		var ai=Lord.new(1)
 		g.build(0,"Hall",Vector2i(4,17))
@@ -45,5 +45,5 @@ func _init():
 	file.close()
 	assert(Archive.read(FILE)==null)
 	DirAccess.remove_absolute(FILE)
-	print("Save, reload and play 250 more ticks identically on all four maps")
+	print("Save, reload and play 250 more ticks identically on every map")
 	quit()

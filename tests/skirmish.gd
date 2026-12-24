@@ -38,7 +38,7 @@ func play(index):
 
 func _init():
 	var passed = true
-	for i in 4:
+	for i in preload("res://engine/land.gd").TITLES.size():
 		if not play(i):
 			passed = false
 	quit(0 if passed else 1)

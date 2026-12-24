@@ -2,7 +2,7 @@ extends SceneTree
 const Battle=preload("res://engine/match.gd")
 
 func _init():
-	for i in 4:
+	for i in preload("res://engine/land.gd").TITLES.size():
 		var game=Battle.new(i)
 		for cell in [Vector2i(15,10),Vector2i(23,10),Vector2i(22,10),Vector2i(23,11),Vector2i(23,9),Vector2i(23,6),Vector2i(22,9)]:
 			assert(game.land.free_tile(cell),str(i,cell))

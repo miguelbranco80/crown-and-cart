@@ -3,7 +3,7 @@ const Battle=preload("res://engine/match.gd")
 const Archive=preload("res://engine/archive.gd")
 const Lord=preload("res://engine/lord.gd")
 func _init():
-	for i in 4:
+	for i in preload("res://engine/land.gd").TITLES.size():
 		var g=Battle.new(i)
 		var troop=g.find(0,"Pike")[0]
 		var patrol=[Vector2i(16,19),Vector2i(18,10),Vector2i(21,6)]
