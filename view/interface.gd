@@ -1,171 +1,71 @@
-extends "res://view/miniatures.gd"
-const Land = preload("res://engine/land.gd")
-const TYPE = preload("res://fonts/DejaVuSerifCondensed-Bold.ttf")
-const NAVY = Color("11212b")
-const PANEL = Color("1d333d")
-const TEAL = Color("30515a")
-const FAINT = Color("acc3bf")
-const TRIM = Color("8f784d")
-const MINT = Color("89e3bb")
-const DIFFICULTIES = ["Squire", "Knight", "Baron"]
-var ui
-var buttons = []
-var mouse = Vector2.ZERO
+extends "res://view/gilding.gd"
+const Land=preload("res://engine/land.gd")
+const DIFFICULTIES=["Squire","Knight","Baron"]
 
-
-func label(x, y, value, size = 16, c = WHITE, title = false, width = -1):
-	var font = TYPE if title else ThemeDB.fallback_font
-	var alignment = HORIZONTAL_ALIGNMENT_CENTER if width > 0 else HORIZONTAL_ALIGNMENT_LEFT
-	draw_string(font, Vector2(x, y), str(value), alignment, width, size, c)
-
-
-func button(x, y, w, h, value, action, selected = false, primary = false):
-	var rect = Rect2(x, y, w, h)
-	var hover = rect.has_point(mouse)
-	var bg = GOLD if primary else TEAL if selected else PANEL
-	bar(x, y, w, h, bg.lightened(0.1) if hover else bg, GOLD if selected or primary or hover else TEAL)
-	label(x, y + h / 2.0 + 6, value, 19 if primary else 16, NAVY if primary else WHITE, primary, w)
-	buttons.append([rect, action])
-
-
-func map_view(land, x, y, scale, preview = false):
-	var w = 60 * scale
-	var h = 40 * scale
-	bar(x, y, w, h, Color("718a51"), TRIM)
-	for t in land.terrain:
-		var tint = {"pine": "31573a", "water": "317b9b", "bridge": "cd9d67", "rock": "56595d"}[
-			land.terrain[t]
-		]
-		box(x + t.x * scale, y + t.y * scale, scale + 0.25, scale + 0.25, Color(tint))
+func map_view(land,x,y,scale,preview=false):
+	var w=60*scale
+	var h=40*scale
+	var rect=Rect2(x,y,w,h)
+	box(x-5,y-5,w+10,h+10,INK)
+	draw_texture_rect(MAPS[land.index],rect,false,Color(.929,.896,.806) if preview else Color(.815,.823,.717))
+	if not preview:draw_texture_rect(ui.field.fog,rect,false)
 	for t in land.mines:
-		if land.mines[t] > 0:
-			oval(x + (t.x + 0.5) * scale, y + (t.y + 0.5) * scale, 3, 3, GOLD, true)
+		if land.mines[t]<=0:continue
+		var p=rect.position+(Vector2(t)+Vector2(.5,.5))*scale
+		rhombus(p.x,p.y,5. if preview else 4.,INK)
+		rhombus(p.x,p.y,3.18 if preview else 2.41,Color("ffda4a"))
 	if preview:
 		for i in 2:
-			var pos = land.homes[i] * scale
-			bar(x + pos.x - 6, y + pos.y - 6, 14, 14, BLUE if i == 0 else RED, WHITE)
+			var p=rect.position+(Vector2(land.homes[i])+Vector2(.5,.5))*scale
+			var color=Color("357fd2") if i==0 else Color("c23d2f")
+			draw_circle(p,15,INK,true,-1,true)
+			draw_circle(p,14,WHITE,true,-1,true)
+			draw_circle(p,12.63,color,true,-1,true)
+			for a in [-1,0,1]:
+				box(p.x+a*5-1.56,p.y-7,3.12,5,WHITE)
+			box(p.x-6.55,p.y-3,13.1,9,WHITE)
+			box(p.x-2,p.y+1,4,6,color)
+	border(x-5,y-5,w+10,h+10,TRIM)
+	border(x-1,y-1,w+2,h+2,GOLD)
+	corners(x-3,y-3,w+6,h+6,15.)
 
-
-func crown(x, y, s):
-	draw_set_transform(Vector2(x, y), 0, Vector2.ONE * s)
-	polygon([-25, -10, -12, 0, 0, -17, 12, 0, 25, -10, 19, 11, -19, 11], GOLD, true)
-	bar(-20, 13, 40, 5, LIGHT)
-	polygon([-4, 4, 0, -2, 4, 4, 0, 9], NAVY)
-	draw_set_transform(Vector2.ZERO)
-
-
-func landscape():
-	for i in 100:
-		box(0, i * 7.2, 1280, 8, Color("5498ab").lerp(Color("ffe0a2"), minf(1, i / 53.0)))
-	for i in range(5, 0, -1):
-		oval(624, 260, 90 + i * 20, 90 + i * 20, Color("fff1bd1b"))
-	oval(624, 260, 88, 88, Color("fff6c4"))
-	for i in 12:
-		var x = (i * 319 + clock * 3) as int % 1150 - 100
-		var y = 105 + i * 53 % 212
-		oval(x, y, 68, 5, Color("fff0cd85"))
-		oval(x + 39, y - 8, 52, 8, Color("fff0cd85"))
-	for i in 3:
-		var c = [Color("9da794"), Color("658e83"), Color("427675")][i]
-		for j in 8:
-			var x = j * 152 - i * 64
-			var y = 224 + i * 61 + sin(j * 14.2 + i) * 63
-			polygon(
-				[
-					x - 206,
-					510,
-					x - 80,
-					y + 60,
-					x - 42,
-					y + 44,
-					x,
-					y,
-					x + 65,
-					y + 73,
-					x + 96,
-					y + 83,
-					x + 221,
-					510
-				],
-				c
-			)
-			if i == 0:
-				polygon(
-					[x - 42, y + 44, x, y, x + 52, y + 58, x + 12, y + 33, x + 19, y + 50, x - 10, y + 30],
-					Color("ffebc6")
-				)
-	for i in 5:
-		var x = 577 + i * 29
-		var y = 189 + sin(i * 1.2) * 14
-		line(x, y, x + 6, y + 4, NAVY, 2)
-		line(x + 6, y + 4, x + 14, y - 2, NAVY, 2)
-	oval(530, 570, 684, 168, Color("769453"))
-	oval(610, 632, 780, 183, Color("a0ad54"))
-	oval(114, 579, 523, 125, Color("819849"))
-	box(0, 566, 900, 154, Color("819849"))
-	polygon(
-		[297, 482, 333, 482, 431, 552, 599, 596, 810, 720, 364, 720, 397, 640, 303, 546], Color("d1a85f")
-	)
-	for i in 120:
-		var x = i * 137 % 850
-		var y = 487 + i * 59 % 260
-		line(x, y, x + 7, y - 4, Color("f4dc8266"), 3)
-	cloth = BLUE
-	draw_set_transform(Vector2(300, 430), 0, Vector2.ONE * 1.28)
-	castle()
-	for i in 2:
-		draw_set_transform(Vector2(558 + i * 107, 459 + i * 30), 0, Vector2.ONE * (0.8 + i * 0.24))
-		house("Farm" if i == 0 else "Hall")
-	for i in 3:
-		draw_set_transform(Vector2(106 + i * 120, 535 + i * 22), 0, Vector2.ONE * 2.1)
-		troop("Pike" if i != 1 else "Bow", true)
-	draw_set_transform(Vector2(508, 602), 0, Vector2.ONE * 3.3)
-	troop("Cart", true, 0, true)
-	draw_set_transform(Vector2(688, 652), 0, Vector2.ONE * 4.1)
-	troop("Rider", true)
-	draw_set_transform(Vector2.ZERO)
-	for i in 10:
-		oval(i * 80, 735 + sin(i) * 44, 138, 52, Color("214539"))
-	for i in 12:
-		var x = i * 19 - 20
-		var y = 710 - i * 8 % 60
-		line(x, y + 64, x + 7, y, Color("426544"), 5)
-		oval(x + 7, y, 5, 5, GOLD)
-	box(0, 0, 850, 144, Color("11212be6"))
-	crown(90, 70, 1.55)
-	label(154, 85, "Crown & Cart", 66, WHITE, true)
-	label(160, 119, "M E D I E V A L     •     S K I R M I S H", 16, GOLD)
-
+func title():
+	var name="Crown & Cart"
+	var align=HORIZONTAL_ALIGNMENT_CENTER
+	emblem(405,30,.75)
+	for x in [155,447]:
+		box(x,29,208,1,TRIM)
+		box(x+26,30,156,1,Color("e9cc88b3"))
+		rhombus(x,30,3.7,GOLD)
+		rhombus(x+208,30,3.7,GOLD)
+	var origin=Vector2(0,113)
+	draw_string_outline(roman,origin+Vector2(0,4),name,align,810,68,9,Color("050c1bc3"))
+	draw_string_outline(roman,origin,name,align,810,68,4,Color("40260d"))
+	draw_string(roman,origin+Vector2(0,3),name,align,810,68,Color("855221"))
+	draw_string(roman,origin+Vector2(0,1),name,align,810,68,Color("e8b461"))
+	draw_string(roman,origin,name,align,810,68,Color("ffecb4"))
 
 func menu():
-	landscape()
-	box(814, 0, 466, 720, NAVY)
-	box(815, 0, 3, 720, TRIM)
-	box(823, 0, 1, 720, TRIM)
-	label(858, 59, "Choose your field", 31, WHITE, true)
-	label(858, 93, "Destroy the rival castle. Protect your own.", 16, FAINT)
+	title()
+	panel(811,-5,475,730)
+	border(819,9,451,702,Color("715632"))
+	corners(820,10,449,699,30)
+	label(811,56,"Skirmish",32,WHITE,true,467)
+	label(811,84,"Protect your castle and bring down the rival lord.",15,FAINT,false,467)
 	for i in 4:
-		button(
-			858 + i % 2 * 195,
-			119 + floori(i / 2.0) * 53,
-			182,
-			42,
-			Land.TITLES[i],
-			"map" + str(i),
-			ui.map_id == i
-		)
-	map_view(ui.preview, 898, 243, 5, true)
-	label(830, 479, Land.NOTES[ui.map_id], 14, WHITE, false, 441)
-	label(858, 519, "RIVAL LORD", 14, GOLD)
+		button(845+i%2*204,105+floori(i/2.)*47,193,39,Land.TITLES[i],"map"+str(i),ui.map_id==i)
+	map_view(ui.preview,873,214,5.7,true)
+	label(816,474,Land.NOTES[ui.map_id],14,WHITE,false,457)
+	box(846,502,116,1,TRIM)
+	box(1126,502,116,1,TRIM)
+	label(956,508,"Rival lord",17,GOLD,true,176)
 	for i in 3:
-		button(858 + i * 130, 537, 117, 39, DIFFICULTIES[i], "level" + str(i), ui.level == i)
-	button(858, 602, 377, 55, "Begin skirmish", "start", false, true)
-	button(858, 675, 182, 32, "Field guide", "help")
-	if OS.has_feature("web"):
-		button(1053, 675, 182, 32, "Sound on" if ui.sound.enabled else "Sound off", "sound")
-	else:
-		button(1053, 675, 182, 32, "Quit", "quit")
-
+		button(845+i*135,523,127,37,DIFFICULTIES[i],"level"+str(i),ui.level==i)
+	var plans=["A steady builder. Expect small scouting parties.","A balanced rival with cavalry and siege engines.","An aggressive lord who attacks early and often."]
+	label(814,584,plans[ui.level],14,FAINT,false,461)
+	button(845,601,397,50,"Begin Skirmish","start",false,true)
+	button(845,665,193,32,"Field guide   F1","help")
+	button(1049,665,193,32,"Audio & graphics","settings")
 
 func _draw():
 	mouse = get_global_mouse_position()
@@ -174,7 +74,9 @@ func _draw():
 		menu()
 	else:
 		battle()
-	if ui.help:
+	if ui.settings:
+		preferences()
+	elif ui.help:
 		guide()
 	elif ui.state in ["over", "pause"]:
 		results()
@@ -182,7 +84,6 @@ func _draw():
 
 func minimap():
 	map_view(ui.game.land, 1020, 66, 4)
-	draw_texture_rect(ui.field.fog, ui.MAP, false)
 	for u in ui.game.actors.values():
 		if ui.field.known(u):
 			var v = ui.MAP.position + (u.pos + Vector2.ONE / 2) * 4
@@ -197,7 +98,7 @@ func minimap():
 			)
 	var frame=PackedVector2Array()
 	for p in [ui.VIEW.position,Vector2(ui.VIEW.end.x,ui.VIEW.position.y),ui.VIEW.end,Vector2(ui.VIEW.position.x,ui.VIEW.end.y),ui.VIEW.position]:
-		var location=ui.camera+ui.stage.plane_delta(p-ui.VIEW.get_center())
+		var location=ui.camera+ui.stage.plane_delta(p-ui.VIEW.get_center())+Vector2.ONE*.5
 		frame.append(ui.MAP.position+(location.clamp(Vector2.ZERO,Vector2(60,40)))*4.)
 	draw_polyline(frame,WHITE,1.35,true)
 
@@ -209,19 +110,14 @@ func card(kind, x, y):
 	var hover = rect.has_point(mouse)
 	var locked = g.requirement(0, kind) != ""
 	var active = ui.placing == kind
-	bar(x, y, 116, 55, TEAL if hover or active else PANEL, GOLD if hover or active else TEAL)
-	cloth = BLUE
-	if d.has("radius"):
-		var s = 0.38 if kind == "Tower" else 0.32
-		draw_set_transform(Vector2(x + 23, y + 40), 0, Vector2.ONE * s)
-		house(kind)
-	else:
-		draw_set_transform(Vector2(x + 23, y + 40), 0, Vector2.ONE * 0.68)
-		troop(kind)
-	draw_set_transform(Vector2.ZERO)
-	label(x + 47, y + 23, kind, 16, FAINT if locked else WHITE)
-	oval(x + 53, y + 38, 5, 5, TRIM if locked else GOLD)
-	label(x + 64, y + 43, str(d.cost), 14, FAINT if locked else GOLD)
+	plate(rect,active,false,hover)
+	var pt=Rect2(x+1,y+2,51,51)
+	box(x+2,y+2,48,51,Color("00061771"))
+	portrait(kind,pt,Color("bdbbbb") if locked and not hover else Color.WHITE)
+	if locked and not hover:box(x+1,y+1,50,53,Color("15172328"))
+	label(x+53,y+23,kind,15,FAINT if locked else WHITE)
+	gold_coin(x+59,y+38,5.2)
+	label(x+69,y+43,str(d.cost),14,FAINT if locked else GOLD)
 	if d.has("from"):
 		var count = 0
 		var progress = 0.0
@@ -230,7 +126,7 @@ func card(kind, x, y):
 			if not site.queue.is_empty() and site.queue[0] == kind:
 				progress = maxf(progress, site.work / d.time)
 		if count:
-			oval(x + 106, y + 5, 11, 11, GOLD, true)
+			draw_circle(Vector2(x+106,y+6),11,GOLD,true,-1,true)
 			label(x + 95, y + 10, count, 14, NAVY, true, 22)
 			box(x, y + 52, progress * 116, 3, MINT)
 	buttons.append([rect, kind])
@@ -240,7 +136,7 @@ func card(kind, x, y):
 func info():
 	var g = ui.game
 	var army = ui.selection()
-	box(1019, 488, 242, 1, TRIM)
+	rule(1019,487,242,true)
 	if not army:
 		label(1020, 523, "No selection", 20, WHITE, true)
 		label(1020, 557, "Drag to select a group.", 15, FAINT)
@@ -250,7 +146,8 @@ func info():
 	var u = army[0]
 	var d = g.DATA[u.kind]
 	if army.size() == 1:
-		label(1020, 522, u.kind, 22, WHITE, true)
+		portrait(u.kind,Rect2(1020,494,38,38))
+		label(1062, 522, u.kind, 19, WHITE, true)
 		label(1153, 521, "%d / %d" % [ceili(u.hp), d.hp], 15, MINT, false, 107)
 		bar(1020, 539, 240, 5, TEAL)
 		box(1020, 539, 240 * u.hp / d.hp, 5, MINT)
@@ -322,18 +219,22 @@ func battle():
 		var area = Rect2(ui.drag, mouse - ui.drag).abs()
 		draw_rect(area, Color(MINT, 0.15))
 		draw_rect(area, MINT, false, 1.5)
-	box(1000, 0, 280, 720, NAVY)
-	box(1000, 0, 3, 720, TRIM)
-	box(0, 0, 1280, 50, NAVY)
-	box(0, 48, 1280, 2, TRIM)
-	crown(32, 24, 0.62)
-	label(63, 33, Land.TITLES[ui.map_id], 21, WHITE, true)
-	oval(295, 25, 10, 10, GOLD, true)
-	oval(295, 25, 6, 6, Color("c38332"))
-	label(315, 33, str(g.gold[0]), 21, GOLD, true)
-	label(425, 30, "UNITS", 14, FAINT)
-	label(487, 32, "%d / %d" % [g.population(0), g.capacity(0)], 18, WHITE, true)
-	label(598, 32, "%02d:%02d" % [g.tick / 600, (g.tick / 10) % 60], 18, WHITE)
+	pane(Rect2(1000,0,280,720))
+	pane(Rect2(0,0,1280,50))
+	box(1000,49,3,671,OXIDE)
+	box(1003,49,1,671,TRIM)
+	box(1006,49,1,671,Color("dfb2655e"))
+	box(0,48,1280,1,GOLD)
+	emblem(29,25,.748)
+	label(57,32,Land.TITLES[ui.map_id],19,WHITE,true)
+	divider(251)
+	gold_coin(280,24,11)
+	label(301,32,str(g.gold[0]),21,GOLD,true)
+	divider(395)
+	label(416,30,"Units",15,FAINT,true)
+	label(477,32,"%d / %d" % [g.population(0),g.capacity(0)],18,WHITE,true)
+	divider(575)
+	label(596,32,"%02d:%02d" % [g.tick/600,(g.tick/10)%60],18,WHITE)
 	button(691, 9, 75, 30, str(ui.speed) + "x", "speed")
 	button(780, 9, 94, 30, "Army   F", "army")
 	button(888, 9, 94, 30, "Base   H", "home")
@@ -348,8 +249,10 @@ func battle():
 		if card(items[i], 1020 + i % 2 * 124, 294 + floori(i / 2.0) * 64):
 			hovered = items[i]
 	info()
-	box(0, 680, 1000, 40, NAVY)
-	box(0, 680, 1000, 2, TRIM)
+	pane(Rect2(0,680,1000,40))
+	box(0,680,1001,1,GOLD)
+	rhombus(19,700,5.,TRIM)
+	rhombus(19,700,2.4,LIGHT)
 	var message = "Drag to select    •    Right-click to order    •    WASD to pan    •    Wheel to zoom"
 	if ui.notice_time > 0:
 		message = ui.notice
@@ -379,13 +282,13 @@ func battle():
 			"Gold mine    •    %d gold remaining    •    Right-click with a cart to gather"
 			% g.land.mines[ui.cursor_cell()]
 		)
-	label(20, 707, message, 16, WHITE)
+	label(36,706,message,15,WHITE)
 	if hovered != "":
 		var d = g.DATA[hovered]
 		var need = g.requirement(0, hovered)
 		var y = mouse.y - 48
-		bar(662, y, 324, 106, NAVY, GOLD)
-		label(679, y + 28, "%s   •   %d gold   •   %d s" % [hovered, d.cost, d.time], 17, GOLD, true)
+		panel(662,y,324,110)
+		label(679, y + 28, "%s   •   %d gold   •   %d s" % [hovered, d.cost, d.time], 16, GOLD, true)
 		draw_multiline_string(ThemeDB.fallback_font, Vector2(679, y + 53), d.info, 0, 295, 14, -1, WHITE)
 		label(
 			679,
@@ -400,12 +303,21 @@ func battle():
 		)
 
 
+func pane(rect):
+	tint(rect,panel_skin)
+	draw_texture_rect(texture,rect,true,Color(.52,.62,.74,.087))
+
+
+func divider(x):
+	box(x,9,1,30,TRIM)
+	rhombus(x+.5,24,3,GOLD)
+
 func guide():
 	buttons.clear()
 	box(0, 0, 1280, 720, Color("07141dcc"))
-	bar(205, 62, 870, 596, NAVY, GOLD)
-	label(253, 125, "Field guide", 36, WHITE, true)
-	label(253, 164, "You command the blue castle. Destroy the red castle to win.", 19, GOLD)
+	panel(172,40,936,640)
+	label(222, 105, "Field guide", 36, WHITE, true)
+	label(222, 141, "You command the blue castle. Destroy the red castle to win.", 19, GOLD)
 	var tips = [
 		["Build your base", "Your cart hauls gold automatically. Place a Hall near your castle."],
 		["Grow your army", "Use Train to queue troops. Farms feed 10 more units each."],
@@ -416,20 +328,23 @@ func guide():
 		["Move the camera", "WASD, arrows or middle drag. Scroll to zoom. H returns home."],
 		["Give orders", "Q then click to attack-move. X holds ground. F selects all fighters."],
 		["Groups", "Shift-click adds to selection. Ctrl + 0–9 saves a group. Tap its number."],
-		["Time", "Space pauses. Click the speed above the battlefield to change it."]
+		["Time", "Space pauses. Click the speed above the battlefield to change it."],
+		["Rotate and tilt","Z and C rotate. Alt + middle drag changes the angle. R resets the view."],
+		["Photo mode","F2 hides the controls. Space freezes the action. Esc returns to play."],
+		["Display","F3 cycles graphics quality. F11 switches fullscreen on desktop."]
 	]
 	for i in tips.size():
-		label(253, 212 + i * 37, tips[i][0], 16, MINT)
-		label(435, 212 + i * 37, tips[i][1], 15, WHITE)
-	button(527, 586, 226, 44, "Back", "help", false, true)
+		label(222, 181 + i * 33, tips[i][0], 16, MINT)
+		label(410, 181 + i * 33, tips[i][1], 15, WHITE)
+	button(527, 605, 226, 44, "Back", "help", false, true)
 
 
 func results():
 	buttons.clear()
 	var paused = ui.state == "pause"
 	box(0, 0, 1280, 720, Color("07141dcc"))
-	bar(395, 105, 490, 533, NAVY, GOLD)
-	crown(640, 186, 1.25)
+	panel(395,76,490,574)
+	emblem(640,161,1.72)
 	label(
 		395,
 		260,
@@ -453,5 +368,22 @@ func results():
 		button(455, 378, 370, 48, "Resume", "pause", false, true)
 	button(455, 448, 370, 45, "Restart" if paused else "Rematch", "start", false, not paused)
 	button(455, 514, 370, 44, "Skirmish menu", "menu")
-	button(455, 580, 175, 34, "Music on" if ui.sound.music else "Music off", "music")
-	button(650, 580, 175, 34, "Sound on" if ui.sound.enabled else "Sound off", "sound")
+	button(455,579,175,36,"Audio & graphics","settings")
+	if paused:button(650,579,175,36,"Photo mode   F2","photo")
+	else:button(650,579,175,36,"Field guide","help")
+
+func preferences():
+	buttons.clear()
+	box(0,0,1280,720,Color("050b16bb"))
+	panel(374,105,532,510)
+	emblem(640,161,1.03)
+	label(374,230,"Audio & Graphics",28,WHITE,true,532)
+	rule(414,253,452,true)
+	button(423,278,208,43,"Music on" if ui.sound.music else "Music off","music",ui.sound.music)
+	button(649,278,208,43,"Effects on" if ui.sound.enabled else "Effects off","sound",ui.sound.enabled)
+	label(374,364,"Graphics quality",17,GOLD,true,532)
+	for i in 3:
+		button(423+i*148,382,138,42,ui.QUALITY[i],"quality"+str(i),i==ui.quality)
+	label(374,458,"F3 changes quality during a skirmish.",15,FAINT,false,532)
+	button(423,488,434,44,"Back","settings",false,true)
+	if not OS.has_feature("web"):button(519,552,242,34,"Quit game","quit")

@@ -2,7 +2,7 @@ extends SceneTree
 ## Regenerate the transparent command portraits with a rendering driver.
 ## Run godot --audio-driver Dummy --script tools/portraits.gd from the project.
 const Stage=preload("res://art/stage.gd")
-const Icons=["Castle","Hall","Farm","Tower","Stable","Works","Depot","Cart","Pike","Bow","Rider","Ram"]
+const Icons=preload("res://view/gilding.gd").ICONS
 const CELL=192
 var bounds:Rect2
 var first:bool

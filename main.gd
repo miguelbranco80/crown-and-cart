@@ -13,6 +13,10 @@ var map_id = 0
 var level = 1
 var preview = Land.new(0)
 var hud = Interface.new()
+var settings=false
+var cover=preload("res://art/cover.gd").new()
+var finish=ColorRect.new()
+var glaze=ShaderMaterial.new()
 var stage=Stage.new()
 var surfaces={}
 var field = Field.new()
@@ -56,6 +60,13 @@ func _ready():
 	add_child(sound)
 	add_child(stage)
 	stage.hide()
+	add_child(cover)
+	cover.create(stage)
+	finish.size=Vector2(1280,720)
+	finish.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	glaze.shader=preload("res://art/finish.gdshader")
+	finish.material=glaze
+	add_child(finish)
 	add_child(field)
 	field.stage=stage
 	field.hide()
@@ -67,6 +78,8 @@ func _ready():
 
 func set_quality(value):
 	quality=value
+	glaze.set_shader_parameter("bloom",quality==2)
+	finish.visible=quality>0 or state=="menu"
 	var viewport=get_viewport()
 	viewport.msaa_3d=Viewport.MSAA_2X if quality==2 else Viewport.MSAA_DISABLED
 	viewport.scaling_3d_scale=[.74,1.,1.][quality]
@@ -101,7 +114,11 @@ func start():
 	field.explored.clear()
 	field.sight()
 	stage.start(surfaces[map_id],field.fog)
+	cover.hide()
 	stage.show()
+	stage.cam.current=true
+	glaze.set_shader_parameter("cover",false)
+	finish.visible=quality>0
 	field.show()
 	stage.yaw=deg_to_rad(29)
 	stage.pitch=deg_to_rad(39)
@@ -201,7 +218,8 @@ func tick_game():
 
 
 func _process(delta):
-	sound.paused=state=="pause" or help or frozen
+	sound.paused=state=="pause" or help or frozen or settings
+	if state=="menu":cover.advance(delta)
 	hud.clock += delta
 	hud.queue_redraw()
 	if state == "over":
@@ -233,7 +251,11 @@ func _process(delta):
 
 func action(key, batch = false):
 	sound.play("click")
-	if key=="quality":
+	if key=="settings":
+		settings=not settings
+	elif key.begins_with("quality") and key!="quality":
+		set_quality(int(key[-1]))
+	elif key=="quality":
 		set_quality((quality+1)%QUALITY.size())
 		say("Graphics  ·  "+QUALITY[quality])
 	elif key=="photo":
@@ -268,6 +290,10 @@ func action(key, batch = false):
 		sound.urgency=0.
 		field.hide()
 		stage.hide()
+		cover.show()
+		cover.camera.current=true
+		glaze.set_shader_parameter("cover",true)
+		finish.show()
 	elif key == "pause":
 		state = "pause" if state == "battle" else "battle"
 		drag = null
@@ -325,12 +351,18 @@ func key_input(e):
 		var full = get_window().mode == Window.MODE_FULLSCREEN
 		get_window().mode = Window.MODE_WINDOWED if full else Window.MODE_FULLSCREEN
 		return
+	if settings:
+		if e.keycode in [KEY_ESCAPE, KEY_ENTER]:action("settings")
+		elif e.keycode==KEY_F3:action("quality")
+		return
 	if help:
 		if e.keycode in [KEY_ESCAPE, KEY_F1, KEY_ENTER]:
 			action("help")
 		return
 	if e.keycode==KEY_F3:
 		action("quality")
+	elif state=="pause" and e.keycode==KEY_F2:
+		action("photo")
 	elif state=="battle" and e.keycode==KEY_F2:
 		photo_mode(not photo)
 	elif photo and e.keycode in [KEY_ESCAPE,KEY_SPACE]:
