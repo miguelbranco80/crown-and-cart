@@ -36,6 +36,7 @@ func piece(kind,side,mat,id=0):
 	node.name=kind
 	node.mesh=blueprint(kind,side)
 	node.material_override=mat
+	preload("res://art/trades.gd").attach(self,node,kind,side,mat)
 	if kind=="Castle":
 		for axis in 2:
 			var gate=Node3D.new()

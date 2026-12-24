@@ -57,6 +57,7 @@ func site(u,at,hp,dt):
 		if u.left>0:return
 	match u.kind:
 		"Works":
+			if not u.queue.is_empty():fx.glow.puff(at+Vector3(.052,.39,1.04),.364,Color("ff8538aa"))
 			plume(at+Vector3(.748,2.724,-.623),.95,Color("767373b7"),.0)
 			plume(at+Vector3(.748,2.284,.056),.74,Color("ac9c8a90"),.65)
 			flame(at+Vector3(.738,.15,.736),.5,.37)
@@ -72,8 +73,8 @@ func site(u,at,hp,dt):
 
 func load_ore(u,node):
 	var cart=node.transform*Vector3(0,.572,-.762)
-	var mine=stage.surface.world(u.mine,.392)+Vector3(.197,0,.396)
 	var lerp_time=u.loading-.1*(1.-blend)
+	var mine=stage.surface.world(u.mine,.298)+Vector3(0,0,.288+.365*preload("res://art/trades.gd").skip_slide(lerp_time))
 	# A succession of ore pieces thrown from the mine to the wagon.
 	# The real gold is still credited only after the cart docks at home.
 	for i in 8:

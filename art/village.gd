@@ -169,15 +169,6 @@ func stable():
 		for k in 6:
 			block(x-.242+k*.096,.11,.147,.091,.36,.068,CEDAR)
 		block(x,.41,.177,.623,.066,.104,ASH)
-		if i!=1:
-			detail=Vector2.ZERO
-			var c=Color("8a482d") if i==0 else Color("b78b57")
-			oval(Vector3(x,.707,.209),Vector3(.115,.157,.196),c,9,6)
-			oval(Vector3(x,.584,.358),Vector3(.098,.087,.142),c.darkened(.31),9,5)
-			for j in [-1,1]:
-				taper(Vector3(x+j*.078,.809,.157),.046,.013,.135,c,5)
-				oval(Vector3(x+j*.095,.73,.294),Vector3.ONE*.022,NIGHT,6,4)
-			beam(Vector3(x,.784,.335),Vector3(x,.635,.427),.039,IVORY)
 	for i in [-1,1]:
 		fence(Vector3(i*1.19,.09,.18),Vector3(i*1.19,.09,1.12),3)
 		fence(Vector3(i*1.19,.09,1.12),Vector3(i*.44,.09,1.12),2)
@@ -185,6 +176,26 @@ func stable():
 			block(.71*i,.09,.56+j*.151,.44,.245,.14,HAY)
 	standard(0,1.17,.205,.31,.46)
 	flags(-.82,1.68,-.5,.69)
+
+func stable_head(bay):
+	# The pivot sits behind the door, so the muzzle clears the hayrack.
+	detail=Vector2.ZERO
+	var c=Color("8a482d") if bay else Color("b78b57")
+	oval(Vector3(0,.101,.062),Vector3(.121,.164,.187),c,10,6)
+	oval(Vector3(0,.167,.168),Vector3(.116,.145,.159),c,10,6)
+	oval(Vector3(0,.084,.276),Vector3(.105,.125,.175),c,9,5)
+	oval(Vector3(0,.042,.352),Vector3(.113,.088,.122),c.darkened(.41),10,5)
+	for side in [-1,1]:
+		taper(Vector3(side*.072,.241,.092),.043,.011,.139,c,6)
+		oval(Vector3(side*.102,.193,.227),Vector3(.022,.025,.021),NIGHT,7,4)
+		oval(Vector3(side*.108,.20,.24),Vector3.ONE*.008,IVORY,5,3)
+		oval(Vector3(side*.056,.066,.448),Vector3(.023,.013,.014),NIGHT,5,4)
+		beam(Vector3(side*.105,.174,.146),Vector3(side*.112,.028,.355),.023,POST)
+		oval(Vector3(side*.114,.065,.329),Vector3.ONE*.017,GILT,6,4)
+	for j in 6:
+		oval(Vector3(0,.226+j*.015,.042+j*.025),Vector3(.062,.04,.056),BARK,6,4)
+	beam(Vector3(.0,.298,.149),Vector3(0,.139,.406),.036,IVORY)
+	rod(Vector3(-.082,.111,.37),Vector3(.082,.111,.37),.015,POST,6)
 
 func wheel(p,r):
 	var x=Vector3.RIGHT
@@ -223,6 +234,14 @@ func works():
 			rod(p,p+FORWARD*.02,.089,ASH)
 	wheel(Vector3(-1,.466,.9),.334)
 	wheel(Vector3(-.577,.31,1.034),.198)
+	# Anvil in front of the open forge.
+	detail=TIMBER
+	taper(Vector3(.052,.064,1.04),.127,.142,.166,BARK,9)
+	detail=METAL
+	block(.052,.229,1.04,.171,.032,.107,SLATE)
+	block(.052,.26,1.04,.092,.06,.091,IRON)
+	block(.052,.32,1.04,.206,.041,.112,SLATE)
+	rod(Vector3(.155,.334,1.04),Vector3(.246,.342,1.04),.046,SLATE,6,.003)
 	standard(-.456,1.489,.531,.367,.439)
 	flags(-.44,1.99,-.582,.529)
 
@@ -313,6 +332,35 @@ func mine(full=true):
 	else:
 		beam(Vector3(-.35,.074,.643),Vector3(.379,.677,.643),.132,POST)
 
+func ore_skip():
+	detail=TIMBER
+	for side in [-1,1]:
+		for j in 3:
+			block(side*.188,.136+.052*j,0,.032,.05,.31,CEDAR if j%2==0 else ASH)
+		block(0,.136,side*.149,.369,.158,.038,POST)
+		detail=METAL
+		rod(Vector3(-.189,.089,.106*side),Vector3(.189,.089,.106*side),.027,IRON)
+		detail=TIMBER
+	for k in [-1,1]:
+		for j in [-1,1]:
+			detail=METAL
+			block(.198*k,.117,j*.125,.025,.192,.036,IRON)
+			rod(Vector3(.121*k,.099,.103*j),Vector3(.176*k,.099,.103*j),.074,SLATE,10)
+			rod(Vector3(.176*k,.099,.103*j),Vector3(.195*k,.099,.103*j),.031,GILT,7)
+	detail=METAL
+	for j in 8:
+		var pos=Vector3(rng.randf_range(-.146,.146),rng.randf_range(.269,.334),rng.randf_range(-.108,.108))
+		oval(pos,Vector3.ONE*.068,GILT if j%3!=1 else SLATE,7,4,.286)
+
+func pickaxe():
+	rod(Vector3.ZERO,-U*.156,.046,BARK,6,.03)
+	oval(-U*.141,Vector3(.047,.052,.045),Color("cd864b"),6,4)
+	detail=TIMBER
+	rod(Vector3(0,-.158,-.091),Vector3(0,-.158,.324),.016,ASH,6)
+	detail=METAL
+	for direction in [-1.,1.]:
+		rod(Vector3(0,-.158,.32),Vector3(0,-.158+direction*.159,.296),.037,SLATE,6,.007)
+
 func scaffold(width,h):
 	var r=width/2.
 	detail=TIMBER
@@ -346,6 +394,12 @@ func build(kind,side):
 		"Cord":rod(Vector3.ZERO,-U,.012,HAY,5)
 		"Wright":wright()
 		"Mallet":mallet()
+		"Pick":pickaxe()
+		"OreSkip":ore_skip()
+		"Bay","Palomino":stable_head(kind=="Bay")
+		"Billet":
+			detail=LIGHT
+			block(0,0,0,.144,.016,.037,Color("ff790f"))
 
 func winch():
 	detail=TIMBER
