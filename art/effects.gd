@@ -18,6 +18,7 @@ var mist
 var glow
 var fire
 var atmosphere
+var tracks
 var stones
 var shafts
 var shards
@@ -60,6 +61,7 @@ func reset(world):
 	rock.oval(Vector3.ZERO,Vector3.ONE*.153,Color("67594c"),9,6,.16)
 	stones=Batch.new(self,stage.mats.model,rock.mesh(),128)
 	batches=[mist,glow,fire,shafts,shards,stones]
+	tracks=preload("res://art/tracks.gd").new(self)
 	atmosphere=preload("res://art/atmosphere.gd").new(self)
 
 func drift(speed:float):
@@ -242,6 +244,7 @@ func draw_particles(dt):
 func update(field,dt):
 	for batch in batches:batch.begin(stage.cam)
 	if field:
+		tracks.update(field)
 		atmosphere.draw(field,dt)
 		volleys(field)
 	if breach:breach.advance(dt,self)
