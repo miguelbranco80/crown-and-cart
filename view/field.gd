@@ -203,8 +203,8 @@ func _draw():
 					draw_line(p+dir*(9+23*r),p+dir*(17+24*r),Color(tint,1-r),2.6,true)
 			"gold":
 				var pt=p-Vector2(17,49+r*39)
-				draw_string_outline(ThemeDB.fallback_font,pt,"+75",-1,-1,17,4,Color(INK,1.-r))
-				draw_string(ThemeDB.fallback_font,pt,"+75",-1,-1,17,Color(GOLD,1.-r))
+				draw_string_outline(ThemeDB.fallback_font,pt,"+%d"%fx.q,-1,-1,17,4,Color(INK,1.-r))
+				draw_string(ThemeDB.fallback_font,pt,"+%d"%fx.q,-1,-1,17,Color(GOLD,1.-r))
 	if ui.placing!="" and ui.over_field():
 		var center=ui.cursor_cell()
 		var c=Vector2(center)

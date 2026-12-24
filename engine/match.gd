@@ -228,8 +228,14 @@ func harvest(u):
 		if best == 0:
 			gold[u.side] += u.cargo
 			income[u.side] += u.cargo
+			var counter = Vector2(dest)
+			if radius < 0:
+				counter += counter.direction_to(castles[u.side].pos)*.74
+			else:
+				var edge = u.pos-counter
+				counter += edge * ((float(radius)+.16) / maxf(.1,maxf(absf(edge.x),absf(edge.y))))
+			events.append(["gold", u, counter, u.cargo])
 			u.cargo = 0
-			events.append(["gold", u])
 		elif dest != null:
 			travel(u,dest,radius)
 		return

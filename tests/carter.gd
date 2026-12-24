@@ -30,9 +30,10 @@ func test():
 	assert(not cart.joints.load.visible and loaded)
 	assert(g.income[0]==75 and steps.size()==8)
 	assert(swung and right.rotation.y>1.2)
+	assert(a.stage.effects.atmosphere.transfers.size()==1 and a.stage.effects.ore.count>0)
 	for i in 15:
 		a.tick_game()
 		a.field.animate(.1)
-	assert(is_zero_approx(right.rotation.y))
+	assert(is_zero_approx(right.rotation.y) and a.stage.effects.atmosphere.transfers.is_empty())
 	print("Eight loading stages, cargo ride, hinged gates and deposit on arrival passed")
 	quit()

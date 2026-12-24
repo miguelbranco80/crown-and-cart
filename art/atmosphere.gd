@@ -6,6 +6,8 @@ const INK=Color("211923a4")
 var fx
 var stage
 var t:float
+var transfers=[]
+var blend=1.
 
 func _init(host):
 	fx=host
@@ -71,7 +73,7 @@ func site(u,at,hp,dt):
 func load_ore(u,node):
 	var cart=node.transform*Vector3(0,.572,-.762)
 	var mine=stage.surface.world(u.mine,.392)+Vector3(.197,0,.396)
-	var lerp_time=u.loading
+	var lerp_time=u.loading-.1*(1.-blend)
 	# A succession of ore pieces thrown from the mine to the wagon.
 	# The real gold is still credited only after the cart docks at home.
 	for i in 8:
@@ -85,6 +87,32 @@ func load_ore(u,node):
 			fx.glow.puff(point,.27,Color(fx.FLASH,.47))
 		elif i%3==0:
 			fx.glow.puff(bed,.19,Color(fx.SPARK,.64*pow(maxf(0.,sin(lerp_time*6.+i)),5.)))
+
+func unload(node,door):
+	if not node.visible:return
+	var start=node.transform*Vector3(0,.568,-.762)
+	var end=stage.surface.world(door,.36)
+	transfers.append({start=start,end=end,time=0.})
+
+
+func deliveries(dt):
+	for i in range(transfers.size()-1,-1,-1):
+		var task=transfers[i]
+		task.time+=dt
+		if task.time>.61:
+			transfers.remove_at(i)
+			continue
+		for k in 7:
+			var f=(task.time-.042*k)/.348
+			if f>=1.:continue
+			f=maxf(0.,f)
+			var x=Vector3((k%3-1)*.129,.071*(k%2),.121*sin(k*3.52))
+			var p=(task.start+x).lerp(task.end,f)+U*((2.28+.149*k)*f*(1.-f))
+			var s=1.-smoothstep(.75,1.,f)
+			fx.ore.put(p,Basis(Vector3.RIGHT,f*4.+k).scaled(Vector3.ONE*s),Color.WHITE)
+			fx.glow.puff(p,.22,Color(fx.SPARK,.54*s))
+		fx.glow.puff(task.end,.86,Color(fx.FLASH,.61*sin(PI*task.time/.61)))
+
 
 func feet(u,node,dt):
 	var p=node.position
@@ -125,6 +153,8 @@ func drift_field(field):
 
 func draw(field,dt):
 	t=field.clock
+	blend=field.blend
+	deliveries(dt)
 	var g=field.game
 	for id in stage.company.actors:
 		var node=stage.company.actors[id]

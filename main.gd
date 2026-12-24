@@ -287,6 +287,12 @@ func tick_game():
 				stage.company.retire(u)
 				if VIEW.has_point(stage.project(stage.surface.world(p))):
 					sound.play("collapse" if game.DATA[u.kind].has("radius") else "fall",-11.)
+		elif e[0]=="gold":
+			if field.known(u) and stage.company.actors.has(u.id):
+				stage.effects.atmosphere.unload(stage.company.actors[u.id],e[2])
+			if u.side==0:
+				field.add_effect("gold",p,e[3])
+				sound.play("coin",-17)
 		elif u.side == 0:
 			if e[0] == "ready":
 				if u.kind=="Rider":
@@ -294,9 +300,6 @@ func tick_game():
 				else:
 					sound.play("build" if game.DATA[u.kind].has("radius") else "click",-14.,.74)
 				say(u.kind + " ready", 1.5)
-			else:
-				field.add_effect("gold", p)
-				sound.play("coin", -17)
 	if game.winner >= 0:
 		hud.buttons.clear()
 		state = "over"
