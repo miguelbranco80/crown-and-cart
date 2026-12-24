@@ -1,7 +1,14 @@
 config_version=5
 
 [application]
-config/name="Crown & Cart"
+; Keep the executable name XML-safe in Godot's macOS bundle.
+config/name="Crown and Cart"
+config/name.linux="Crown & Cart"
+config/name.windows="Crown & Cart"
+config/name.web="Crown & Cart"
+config/name_localized={
+"en": "Crown & Cart"
+}
 config/icon="res://crest.svg"
 config/version="2.0.0"
 boot_splash/show_image=false
