@@ -36,7 +36,9 @@ func think(game):
 	for u in game.actors.values():
 		if u.side == side and u.kind in game.Rules.FIGHTERS:
 			army.append(u)
+	var defenders = {}
 	if level > 0:
+		defenders = sortie(game, army)
 		raid_mines(game, army)
 		if (
 			level == 2
@@ -49,9 +51,9 @@ func think(game):
 		raids += 1
 		next_wave = game.tick + [1050, 760, 550][level]
 		for u in army:
-			if scouts.has(u.id):
+			if scouts.has(u.id) or defenders.has(u.id):
 				continue
-			if u.kind in ["Ram","Onager"]:
+			if u.kind in ["Ram", "Onager"]:
 				game.order([u], "attack", null, enemy.id)
 			else:
 				u.mode = "assault"
@@ -63,7 +65,7 @@ func think(game):
 			u.goal = Vector2i(enemy.pos)
 	var carts = game.find(side, "Cart").size() + keep.queue.size()
 	if not carts:
-		if game.land.mines.values().any(func(gold):return gold>0):
+		if game.land.mines.values().any(func(gold): return gold > 0):
 			restart_trade(game)
 		return
 	if carts < [1, 2, 3][level] and game.tick > 100:
@@ -134,7 +136,7 @@ func raid_mines(game, army):
 			game.order([u], "march", mine)
 		if scouts[u.id] == "mine":
 			for cart in game.find(1 - side, "Cart"):
-				if u.pos.distance_to(cart.pos) < 8:
+				if game.Rules.sees(u, cart.pos):
 					scouts[u.id] = "pursue"
 					game.order([u], "attack", null, cart.id)
 					break
@@ -147,27 +149,95 @@ func raid_mines(game, army):
 # A cart raid hurts. Recover using actual queue refunds or sales, with
 # a dry run first so a penniless lord never dismantles the whole base.
 func restart_trade(game):
-	var needed=game.DATA.Cart.cost-game.gold[side]
-	var space=game.capacity(side)-game.population(side)
-	var remove=[]
-	var refunds=[]
-	for kind in ["Works","Stable","Hall"]:
-		for site in game.find(side,kind):
-			for i in range(site.queue.size()-1,-1,-1):
-				if needed<=0 and space>0:break
-				needed-=game.DATA[site.queue[i]].cost
-				space+=1
+	var needed = game.DATA.Cart.cost - game.gold[side]
+	var space = game.capacity(side) - game.population(side)
+	var remove = []
+	var refunds = []
+	for kind in ["Works", "Stable", "Hall"]:
+		for site in game.find(side, kind):
+			for i in range(site.queue.size() - 1, -1, -1):
+				if needed <= 0 and space > 0:
+					break
+				needed -= game.DATA[site.queue[i]].cost
+				space += 1
 				refunds.append(site)
-	if space<=0:return false
-	if needed>0:
-		for kind in ["Depot","Tower","Works","Stable","Hall"]:
-			for site in game.find(side,kind,false):
-				if needed<=0:break
-				if game.refund(site)==0:continue
+	if space <= 0:
+		return false
+	if needed > 0:
+		for kind in ["Depot", "Tower", "Works", "Stable", "Hall"]:
+			for site in game.find(side, kind, false):
+				if needed <= 0:
+					break
+				if game.refund(site) == 0:
+					continue
 				remove.append(site)
-				needed-=game.refund(site)
-			if needed<=0:break
-	if needed>0:return false
-	for site in refunds:game.cancel(site)
-	for site in remove:game.sell(site)
-	return game.train(side,"Cart")==""
+				needed -= game.refund(site)
+			if needed <= 0:
+				break
+	if needed > 0:
+		return false
+	for site in refunds:
+		game.cancel(site)
+	for site in remove:
+		game.sell(site)
+	return game.train(side, "Cart") == ""
+
+
+# A small relief party can break a siege without calling the whole army home.
+# Only threats in the castle's sight count. The rest of an outgoing wave
+# keeps marching, and raiders assigned to the far mines stay on that mission.
+func sortie(game, army):
+	var keep = game.castles[side]
+	var targets = []
+	var at_risk = game.find(side, "Cart")
+	for v in game.actors.values():
+		if v.side == side or not game.Rules.sees(keep, v.pos):
+			continue
+		var priority = 0
+		if v.kind == "Onager":
+			priority = 4
+		elif v.kind == "Ram":
+			priority = 3
+		elif v.kind in ["Rider", "Bow", "Pike"]:
+			if at_risk.any(func(c): return c.pos.distance_squared_to(v.pos) < 14.):
+				priority = 2
+			elif v.pos.distance_squared_to(keep.pos) < 36.:
+				priority = 1
+		if priority > 0:
+			targets.append([v, priority * 20. - keep.pos.distance_to(v.pos)])
+	targets.sort_custom(func(a, b): return a[1] > b[1])
+	var reserved = {}
+	var guards = []
+	for u in army:
+		if u.kind not in ["Rider", "Pike", "Bow"] or scouts.has(u.id):
+			continue
+		if u.mode == "attack":
+			var threat = game.actors.get(u.target)
+			if not threat or not game.Rules.sees(keep, threat.pos):
+				game.order([u], "march", Vector2i(keep.pos))
+		if u.pos.distance_squared_to(keep.pos) < 144.:
+			guards.append(u)
+	for slot in range(level + 1):
+		if targets.is_empty() or guards.is_empty():
+			break
+		var target = targets[slot % targets.size()][0]
+		var best = INF
+		var choice = null
+		for guard in guards:
+			var time = (
+				maxf(0., guard.pos.distance_to(target.pos) - game.DATA[guard.kind].reach)
+				/ game.DATA[guard.kind].speed
+			)
+			if guard.kind == "Rider" and target.kind in ["Onager", "Bow"]:
+				time -= 2.
+			if guard.kind == "Pike" and target.kind == "Rider":
+				time -= 2.
+			if guard.kind == "Bow" and target.kind == "Ram":
+				time += 4.
+			if time < best:
+				best = time
+				choice = guard
+		guards.erase(choice)
+		reserved[choice.id] = true
+		game.order([choice], "attack", null, target.id)
+	return reserved

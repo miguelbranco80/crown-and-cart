@@ -135,3 +135,18 @@ const DATA = {
 		info = "Hauls 75 gold per trip. Right-click a mine to assign."
 	}
 }
+
+
+# Shared by the fog mask and the opponent. Spotting uses the same rounded
+# cell as the minimap, including across a narrow river or ridge.
+static func sight_radius(kind):
+	if kind in ["Castle", "Onager"]:
+		return 11
+	if kind in ["Rider", "Tower"]:
+		return 9
+	return 7
+
+
+static func sees(observer, position):
+	var radius = sight_radius(observer.kind)
+	return observer.pos.round().distance_squared_to(position.round()) <= radius * radius

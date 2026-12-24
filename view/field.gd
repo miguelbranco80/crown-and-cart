@@ -26,7 +26,7 @@ func sight():
 	for u in game.actors.values():
 		if u.side != 0:
 			continue
-		var r = 11 if u.kind in ["Castle","Onager"] else 9 if u.kind in ["Rider", "Tower"] else 7
+		var r = game.Rules.sight_radius(u.kind)
 		var center = Vector2i(u.pos.round())
 		for y in range(maxi(0, center.y - r), mini(40, center.y + r + 1)):
 			for x in range(maxi(0, center.x - r), mini(60, center.x + r + 1)):
