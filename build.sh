@@ -10,4 +10,7 @@ if [[ $# == 0 ]]; then
 fi
 for target in "$@"; do
     "$engine" --headless --export-release "$target"
+    if [[ $target == macOS ]] && command -v python3 >/dev/null; then
+        python3 tests/mac_bundle.py
+    fi
 done

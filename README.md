@@ -88,7 +88,7 @@ The custom GDScript simulation advances at 10 ticks per second. Godot handles th
 
 Run `./tests/run.sh` for the headless suite, including victory and defeat, AI raids, pathfinding, simulation saves, projectile timing, animation contacts and camera projection. Set `GODOT` to your Godot executable if it is outside PATH.
 
-With the matching Godot 4.7.2 export templates installed, run `./build.sh` for every platform or `./build.sh Linux Web` for a subset. Builds appear under `build/`. The Web target is single-threaded and needs WebGL 2. Serve it over HTTP with `python3 -m http.server 3000 --directory build/web` and open <http://localhost:3000>. The Windows build is unsigned. The universal macOS build is ad hoc signed and has no notarization.
+With the matching Godot 4.7.2 export templates installed, run `./build.sh` for every platform or `./build.sh Linux Web` for a subset. Builds appear under `build/`. The Web target is single-threaded and needs WebGL 2. Serve it over HTTP with `python3 -m http.server 3000 --directory build/web` and open <http://localhost:3000>. The Windows build is unsigned. The universal macOS build is ad hoc signed and has no notarization. With Python 3.6 or newer available, the build also checks the macOS property lists, executable permissions, processor architectures and game pack header.
 
 ### Render assets and footage
 
