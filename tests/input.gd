@@ -33,10 +33,10 @@ func run():
 	root.add_child(app)
 	await process_frame
 	await process_frame
-	click(Vector2(1150,680))
+	click(Vector2(1150, 680))
 	assert(app.settings)
-	click(Vector2(1050,623))
-	assert(app.settings and app.state=="menu")
+	click(Vector2(1050, 623))
+	assert(app.settings and app.state == "menu")
 	press(KEY_ESCAPE)
 	assert(not app.settings)
 	await process_frame
@@ -47,7 +47,7 @@ func run():
 	await process_frame
 	click(Vector2(1070, 314))
 	assert(app.placing == "Hall")
-	click(app.stage.project(app.stage.surface.world(Vector2(4,17))))
+	click(app.stage.project(app.stage.surface.world(Vector2(4, 17))))
 	assert(app.game.gold[0] == 590)
 	assert(app.selection()[0].kind == "Hall")
 	for i in 82:
@@ -70,9 +70,9 @@ func run():
 	assert(app.selection()[0].mode == "march")
 	press(KEY_SPACE)
 	assert(app.state == "pause")
-	click(Vector2(1070,315))
-	assert(app.selection()[0].kind=="Pike" or app.selection()[0].kind=="Bow")
-	assert(app.hud.buttons.is_empty() and app.state=="pause")
+	click(Vector2(1070, 315))
+	assert(app.selection()[0].kind == "Pike" or app.selection()[0].kind == "Bow")
+	assert(app.hud.buttons.is_empty() and app.state == "pause")
 	var tick = app.game.tick
 	await process_frame
 	assert(app.game.tick == tick)
@@ -86,17 +86,17 @@ func run():
 	press(KEY_F2)
 	app.field.animate(.02)
 	assert(not app.stage.sightlines.active)
-	assert(app.photo and not app.hud.visible and app.stage.center==Vector2(640,360))
+	assert(app.photo and not app.hud.visible and app.stage.center == Vector2(640, 360))
 	press(KEY_SPACE)
-	tick=app.game.tick
+	tick = app.game.tick
 	app._process(.23)
-	assert(app.frozen and app.game.tick==tick)
-	app.zoom=3.55
+	assert(app.frozen and app.game.tick == tick)
+	app.zoom = 3.55
 	press(KEY_ESCAPE)
-	assert(not app.photo and app.hud.visible and not app.frozen and app.zoom==2.42)
-	for i in [0,1,2]:
+	assert(not app.photo and app.hud.visible and not app.frozen and app.zoom == 2.42)
+	for i in [0, 1, 2]:
 		press(KEY_F3)
-		assert(app.quality==i)
+		assert(app.quality == i)
 	press(KEY_F1)
 	assert(app.help)
 	press(KEY_ESCAPE)

@@ -3,7 +3,9 @@ extends RefCounted
 ## while in sight. Never reconstruct a route from the far side of the fog.
 const Batch = preload("res://art/batch.gd")
 const LIMIT = 512
-const TINT = [Color("442d1b"), Color("24334b"), Color("542713"), Color("694019"),Color("2a2117"),Color("532d1c")]
+const TINT = [
+	Color("442d1b"), Color("24334b"), Color("542713"), Color("694019"), Color("2a2117"), Color("532d1c")
+]
 var prints = []
 var origins = {}
 var stage

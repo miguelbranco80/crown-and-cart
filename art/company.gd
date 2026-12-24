@@ -1,5 +1,5 @@
 extends Node3D
-const Trades=preload("res://art/trades.gd")
+const Trades = preload("res://art/trades.gd")
 const Rules = preload("res://engine/rules.gd")
 const Models = preload("res://art/models.gd")
 var library = Models.new()
@@ -54,26 +54,27 @@ func retire(u):
 
 
 # Doors use known traffic only. Neither gate reveals hidden enemy carts.
-func move_gates(field,keep,node,carts,dt):
-	var gates=field.game.receiving_gates(keep)
+func move_gates(field, keep, node, carts, dt):
+	var gates = field.game.receiving_gates(keep)
 	for i in gates.size():
-		var gate=node.get_child(i)
-		var dist=INF
+		var gate = node.get_child(i)
+		var dist = INF
 		for u in carts:
-			if u.mode!="harvest" or not field.known(u):continue
-			var range_to_gate=field.interpolated(u).distance_to(Vector2(gates[i]))
-			if u.cargo>0 or range_to_gate<1.04:
-				dist=minf(dist,range_to_gate)
-		var target=(1.-smoothstep(.58,2.38,dist))*1.48
-		var angle=move_toward(gate.get_child(1).rotation.y,target,dt*3.72)
-		gate.get_child(0).rotation.y=-angle
-		gate.get_child(1).rotation.y=angle
+			if u.mode != "harvest" or not field.known(u):
+				continue
+			var range_to_gate = field.interpolated(u).distance_to(Vector2(gates[i]))
+			if u.cargo > 0 or range_to_gate < 1.04:
+				dist = minf(dist, range_to_gate)
+		var target = (1. - smoothstep(.58, 2.38, dist)) * 1.48
+		var angle = move_toward(gate.get_child(1).rotation.y, target, dt * 3.72)
+		gate.get_child(0).rotation.y = -angle
+		gate.get_child(1).rotation.y = angle
 
 
 func sync(field, dt):
 	var g = field.game
 	var sites = []
-	var loading={}
+	var loading = {}
 	var visible_buildings = []
 	for u in g.actors.values():
 		var knows = field.known(u)
@@ -116,19 +117,22 @@ func sync(field, dt):
 				rigs[u.id].finish(node)
 				rigs[u.id].free()
 				rigs.erase(u.id)
-			if u.kind in ["Stable","Works"] and node.visible:
-				for detail in node.get_children():detail.visible=u.left<=0.
-				if u.left<=0. and u.kind=="Stable":Trades.stable(node,u,field.clock)
-				if u.left<=0. and u.kind=="Works":Trades.forge(node,u,field.clock,dt,stage.effects)
+			if u.kind in ["Stable", "Works"] and node.visible:
+				for detail in node.get_children():
+					detail.visible = u.left <= 0.
+				if u.left <= 0. and u.kind == "Stable":
+					Trades.stable(node, u, field.clock)
+				if u.left <= 0. and u.kind == "Works":
+					Trades.forge(node, u, field.clock, dt, stage.effects)
 			if u.kind == "Castle" and node.visible:
-				move_gates(field,u,node,g.find(u.side,"Cart"),dt)
+				move_gates(field, u, node, g.find(u.side, "Cart"), dt)
 			if u.kind == "Farm":
 				var sails = node.get_child(0)
 				sails.visible = u.left < .88
 				sails.rotation.z = -field.clock * .942 - .42 if u.left <= 0 else -.42
 		else:
-			if u.kind=="Cart" and u.loading>0. and u.mine!=null and u.mode=="harvest":
-				loading[u.mine]=maxf(loading.get(u.mine,0.),u.loading-.1*(1.-field.blend))
+			if u.kind == "Cart" and u.loading > 0. and u.mine != null and u.mode == "harvest":
+				loading[u.mine] = maxf(loading.get(u.mine, 0.), u.loading - .1 * (1. - field.blend))
 			var target = g.actors.get(u.target)
 			node.follow(
 				u,
@@ -148,11 +152,13 @@ func sync(field, dt):
 				rigs[id].free()
 				rigs.erase(id)
 	for tile in mines:
-		var mine=mines[tile]
+		var mine = mines[tile]
 		if g.land.mines[tile] <= 0:
 			mine.mesh = library.blueprint("Exhausted", 0)
-		var active=field.visible_cells.has(tile) and g.land.mines[tile]>0 and stage.on_stage(mine.position,2.)
-		Trades.mine(mine,loading.get(tile,0.) if active else 0.,dt,stage.effects)
+		var active = (
+			field.visible_cells.has(tile) and g.land.mines[tile] > 0 and stage.on_stage(mine.position, 2.)
+		)
+		Trades.mine(mine, loading.get(tile, 0.) if active else 0., dt, stage.effects)
 	if last_sites != sites:
 		stage.pasture.refresh(visible_buildings)
 		last_sites = sites

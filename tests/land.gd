@@ -6,10 +6,13 @@ func _init():
 	for i in Land.TITLES.size():
 		var land = Land.new(i)
 		for p in land.mines:
-			assert(not land.terrain.has(p),str(i," vein surrounded by obstacles at ",p))
-		if i in [4,5]:
+			assert(not land.terrain.has(p), str(i, " vein surrounded by obstacles at ", p))
+		if i in [4, 5]:
 			for p in land.terrain:
-				assert(land.terrain[p]==land.terrain.get(land.mirror(p)),str(i," asymmetric obstacle at ",p))
+				assert(
+					land.terrain[p] == land.terrain.get(land.mirror(p)),
+					str(i, " asymmetric obstacle at ", p)
+				)
 		var start = land.homes[0]
 		var goal = land.homes[1]
 		land.block(goal, 2, true)
@@ -26,5 +29,5 @@ func _init():
 		assert(field[Vector2i(pos)] == 0)
 		land.block(goal, 2, false)
 		assert(land.field(goal).has(goal))
-	print("All ",Land.TITLES.size()," maps connected")
+	print("All ", Land.TITLES.size(), " maps connected")
 	quit()

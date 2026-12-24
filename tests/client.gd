@@ -22,9 +22,9 @@ func run():
 		app.action("pause")
 		await process_frame
 		app.action("menu")
-		assert(app.confirm=="menu")
+		assert(app.confirm == "menu")
 		app.action("accept")
-		assert(app.state=="menu")
+		assert(app.state == "menu")
 	await process_frame
 	print("Client smoke passed")
 	quit()

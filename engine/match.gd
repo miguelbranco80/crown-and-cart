@@ -178,10 +178,10 @@ func travel(u, p, radius = -1):
 	var step
 	# Once a soldier leaves the shared column for its rank, keep following
 	# the individual goal even when a detour leads away from the center.
-	if u.column!=null and u.mode in ["move","march"] and u.target==0:
-		var threshold=maxf(6.,Vector2(p).distance_to(Vector2(u.column))+1.35)
-		if u.pos.distance_squared_to(Vector2(u.column))<=threshold*threshold:
-			u.column=null
+	if u.column != null and u.mode in ["move", "march"] and u.target == 0:
+		var threshold = maxf(6., Vector2(p).distance_to(Vector2(u.column)) + 1.35)
+		if u.pos.distance_squared_to(Vector2(u.column)) <= threshold * threshold:
+			u.column = null
 	if radius < 0 and u.pos.distance_squared_to(Vector2(p)) <= 49 and land.clear_line(u.pos, Vector2(p)):
 		step = Vector2(p)
 	elif (
@@ -221,14 +221,14 @@ func harvest(u):
 			if b.kind == "Castle":
 				for gate in receiving_gates(b):
 					if land.free_tile(gate):
-						var cost = land.field(gate).get(tile,INF)
+						var cost = land.field(gate).get(tile, INF)
 						if cost < best:
 							dest = gate
 							radius = -1
 							best = cost
 				if dest != null:
 					continue
-			var dist = land.field(point,margin).get(tile,INF)
+			var dist = land.field(point, margin).get(tile, INF)
 			if dist < best:
 				dest = point
 				radius = margin
@@ -238,14 +238,14 @@ func harvest(u):
 			income[u.side] += u.cargo
 			var counter = Vector2(dest)
 			if radius < 0:
-				counter += counter.direction_to(castles[u.side].pos)*.74
+				counter += counter.direction_to(castles[u.side].pos) * .74
 			else:
-				var edge = u.pos-counter
-				counter += edge * ((float(radius)+.16) / maxf(.1,maxf(absf(edge.x),absf(edge.y))))
+				var edge = u.pos - counter
+				counter += edge * ((float(radius) + .16) / maxf(.1, maxf(absf(edge.x), absf(edge.y))))
 			events.append(["gold", u, counter, u.cargo])
 			u.cargo = 0
 		elif dest != null:
-			travel(u,dest,radius)
+			travel(u, dest, radius)
 		return
 	if u.mine == null or land.mines.get(u.mine, 0) <= 0 or not land.field(u.mine, 0).has(tile):
 		u.loading = 0.0
@@ -276,7 +276,8 @@ func step():
 		return
 	tick += 1
 	resolve_missiles()
-	if winner<0:resolve_arrows()
+	if winner < 0:
+		resolve_arrows()
 	for u in actors.values():
 		if u.hp <= 0 or winner >= 0:
 			continue
@@ -292,22 +293,25 @@ func step():
 	separate()
 
 
-const MAX_ORDERS=16
+const MAX_ORDERS = 16
+
 
 # Issue once per formation. Each member gets an independent slot at each
 # waypoint, allowing a straggler to finish its route after a faster rider.
-func arrangement(units,mode,p,shape=0,facing=Vector2.ZERO,append=false):
-	return Formation.plan(land,units,land.nearest(p),shape,facing,append,mode=="march")
+func arrangement(units, mode, p, shape = 0, facing = Vector2.ZERO, append = false):
+	return Formation.plan(land, units, land.nearest(p), shape, facing, append, mode == "march")
 
 
-func order(units, mode, p = null, target = 0, append=false, layout={}):
-	var full=false
-	var center=null
-	if mode in ["move","march"]:
-		if layout.is_empty():layout=arrangement(units,mode,p,0,Vector2.ZERO,append)
-		center=layout.get("center",land.nearest(p))
+func order(units, mode, p = null, target = 0, append = false, layout = {}):
+	var full = false
+	var center = null
+	if mode in ["move", "march"]:
+		if layout.is_empty():
+			layout = arrangement(units, mode, p, 0, Vector2.ZERO, append)
+		center = layout.get("center", land.nearest(p))
 	for u in units:
-		if mode=="harvest" and p==null and u.kind!="Cart":continue
+		if mode == "harvest" and p == null and u.kind != "Cart":
+			continue
 		if DATA[u.kind].has("radius"):
 			if u.kind == "Castle":
 				u.rally = p if land.mines.get(p, 0) > 0 else null
@@ -316,48 +320,51 @@ func order(units, mode, p = null, target = 0, append=false, layout={}):
 			continue
 		if u.kind == "Cart" and mode in ["march", "attack"]:
 			continue
-		var command={mode=mode,column=center,target=target,goal=p}
+		var command = {mode = mode, column = center, target = target, goal = p}
 		if not layout.is_empty() and layout.slots.has(u.id):
-			command.goal=layout.slots[u.id]
-			command.facing=layout.facing
-		if mode=="harvest" and u.kind!="Cart":
-			command.mode="march"
-			command.goal=land.nearest(p)
-		if append and u.mode in ["march","move","attack"] and mode!="hold":
-			if u.orders.size()>=MAX_ORDERS:full=true
-			else:u.orders.append(command)
+			command.goal = layout.slots[u.id]
+			command.facing = layout.facing
+		if mode == "harvest" and u.kind != "Cart":
+			command.mode = "march"
+			command.goal = land.nearest(p)
+		if append and u.mode in ["march", "move", "attack"] and mode != "hold":
+			if u.orders.size() >= MAX_ORDERS:
+				full = true
+			else:
+				u.orders.append(command)
 		else:
 			u.orders.clear()
-			apply_command(u,command)
+			apply_command(u, command)
 	return not full
 
 
-func apply_command(u,command):
+func apply_command(u, command):
 	u.erase("station")
-	u.mode=command.mode
-	u.heading=command.get("facing",Vector2.ZERO)
-	u.column=command.column
-	u.target=command.target
-	u.goal=command.goal
-	if u.kind=="Cart":
-		u.loading=0.
-		if u.mode=="harvest":u.mine=u.goal
+	u.mode = command.mode
+	u.heading = command.get("facing", Vector2.ZERO)
+	u.column = command.column
+	u.target = command.target
+	u.goal = command.goal
+	if u.kind == "Cart":
+		u.loading = 0.
+		if u.mode == "harvest":
+			u.mine = u.goal
 
 
 func next_order(u):
 	while not u.orders.is_empty():
-		var command=u.orders.pop_front()
-		if command.mode=="attack" and not actors.has(command.target):continue
-		apply_command(u,command)
+		var command = u.orders.pop_front()
+		if command.mode == "attack" and not actors.has(command.target):
+			continue
+		apply_command(u, command)
 		return
 	# Keep a rank in order while other soldiers file through it.
-	if u.mode in ["march","move"] and u.kind!="Cart" and u.get("heading",Vector2.ZERO)!=Vector2.ZERO:
-		u.station=u.goal
-	u.mode="guard"
-	u.target=0
-	u.column=null
-	u.goal=null
-
+	if u.mode in ["march", "move"] and u.kind != "Cart" and u.get("heading", Vector2.ZERO) != Vector2.ZERO:
+		u.station = u.goal
+	u.mode = "guard"
+	u.target = 0
+	u.column = null
+	u.goal = null
 
 
 func distance(u, v):
@@ -372,11 +379,11 @@ func acquire(u, reach):
 		if u.side == v.side or absf(u.pos.x - v.pos.x) > reach + 2:
 			continue
 		var dist = distance(u, v)
-		if dist > reach or dist < DATA[u.kind].get("minimum",0.):
+		if dist > reach or dist < DATA[u.kind].get("minimum", 0.):
 			continue
 		var score = dist
 		if DATA[v.kind].has("radius"):
-			score += -6 if u.kind in ["Ram","Onager"] else 2
+			score += -6 if u.kind in ["Ram", "Onager"] else 2
 		if score < best:
 			choice = v
 			best = score
@@ -387,72 +394,95 @@ func strike(u, v):
 	var d = DATA[u.kind]
 	u.cool = d.delay
 	if d.has("flight"):
-		var shell={source=u.id,side=u.side,kind=u.kind,from=u.pos,aim=v.pos,target_kind=v.kind,start=tick,steps=roundi(d.flight/DT)}
+		var shell = {
+			source = u.id,
+			side = u.side,
+			kind = u.kind,
+			from = u.pos,
+			aim = v.pos,
+			target_kind = v.kind,
+			start = tick,
+			steps = roundi(d.flight / DT)
+		}
 		missiles.append(shell)
-		events.append(["launch",u,shell])
+		events.append(["launch", u, shell])
 		return
 	var amount = d.damage
 	if u.kind == "Pike" and v.kind == "Rider":
 		amount *= 2
-	if u.kind == "Rider" and v.kind in ["Bow", "Cart","Onager"]:
+	if u.kind == "Rider" and v.kind in ["Bow", "Cart", "Onager"]:
 		amount *= 1.5
 	if u.kind == "Ram" and not DATA[v.kind].has("radius"):
 		amount = 6
 	if d.reach > 3:
-		var flight = clampi(roundi(distance(u,v) * .64),2,5)
-		var shot = {source=u.id,side=u.side,kind=u.kind,from=u.pos,aim=v.pos,target=v.id,
-			target_kind=v.kind,start=tick,steps=flight}
+		var flight = clampi(roundi(distance(u, v) * .64), 2, 5)
+		var shot = {
+			source = u.id,
+			side = u.side,
+			kind = u.kind,
+			from = u.pos,
+			aim = v.pos,
+			target = v.id,
+			target_kind = v.kind,
+			start = tick,
+			steps = flight
+		}
 		arrows.append(shot)
-		events.append(["loose",u,shot])
+		events.append(["loose", u, shot])
 		return
 	events.append(["strike", u, v])
-	damage(u.side,v,amount)
+	damage(u.side, v, amount)
 
 
 # Archery is targeted. Resolve after a short draw and the travel time, so
 # deaths and hit reactions coincide with the arrival of a visible shaft.
 func resolve_arrows():
-	for i in range(arrows.size()-1,-1,-1):
+	for i in range(arrows.size() - 1, -1, -1):
 		var shot = arrows[i]
 		var target = actors.get(shot.target)
 		if target:
 			shot.aim = target.pos
-		if tick < shot.start+1+shot.steps:
+		if tick < shot.start + 1 + shot.steps:
 			continue
 		arrows.remove_at(i)
-		events.append(["pin",shot,target])
-		if not target or target.side==shot.side:
+		events.append(["pin", shot, target])
+		if not target or target.side == shot.side:
 			continue
 		var amount = DATA[shot.kind].damage
-		if target.kind=="Ram" or DATA[target.kind].has("radius"):
+		if target.kind == "Ram" or DATA[target.kind].has("radius"):
 			amount *= .35
-		damage(shot.side,target,amount)
-		if winner>=0:return
+		damage(shot.side, target, amount)
+		if winner >= 0:
+			return
 
 
 # Stones travel towards a fixed position. They stay in flight if the
 # launcher is destroyed. Events carry values, never a dead actor reference.
 func resolve_missiles():
-	for i in range(missiles.size()-1,-1,-1):
-		var shell=missiles[i]
-		if tick<shell.start+shell.steps:continue
+	for i in range(missiles.size() - 1, -1, -1):
+		var shell = missiles[i]
+		if tick < shell.start + shell.steps:
+			continue
 		missiles.remove_at(i)
-		events.append(["impact",shell])
-		var d=DATA[shell.kind]
+		events.append(["impact", shell])
+		var d = DATA[shell.kind]
 		for target in actors.values():
-			if target.side==shell.side:continue
-			var offset=(target.pos-shell.aim).abs()
-			var wall=DATA[target.kind].get("radius",-1)
-			var dist=(offset-Vector2.ONE*maxi(0,wall)).max(Vector2.ZERO).length()
-			if dist>d.splash:continue
-			var damage_scale=1. if wall>=0 else .59
-			var amount=d.damage*damage_scale*(1.-.69*dist/d.splash)
-			damage(shell.side,target,amount)
-			events.append(["bombard",target])
-			if winner>=0:return
+			if target.side == shell.side:
+				continue
+			var offset = (target.pos - shell.aim).abs()
+			var wall = DATA[target.kind].get("radius", -1)
+			var dist = (offset - Vector2.ONE * maxi(0, wall)).max(Vector2.ZERO).length()
+			if dist > d.splash:
+				continue
+			var damage_scale = 1. if wall >= 0 else .59
+			var amount = d.damage * damage_scale * (1. - .69 * dist / d.splash)
+			damage(shell.side, target, amount)
+			events.append(["bombard", target])
+			if winner >= 0:
+				return
 
 
-func damage(side,v,amount):
+func damage(side, v, amount):
 	v.hp -= amount
 	v.hit = 0.38
 	if v.hp <= 0:
@@ -488,10 +518,12 @@ func act(u):
 	if v:
 		u.erase("station")
 		var dist = distance(u, v)
-		if dist<d.get("minimum",0.):
+		if dist < d.get("minimum", 0.):
 			# A close attacker can pin artillery. A march should still advance.
-			if u.mode=="march":travel(u,u.goal)
-			elif u.mode=="assault":travel(u,u.goal,2)
+			if u.mode == "march":
+				travel(u, u.goal)
+			elif u.mode == "assault":
+				travel(u, u.goal, 2)
 			return
 		if dist <= d.reach:
 			if v.pos.x != u.pos.x:
@@ -500,11 +532,11 @@ func act(u):
 				strike(u, v)
 		elif not static_defense and u.mode != "hold":
 			travel(u, Vector2i(v.pos.round()), DATA[v.kind].get("radius", -1))
-	elif u.mode=="guard" and u.has("station"):
+	elif u.mode == "guard" and u.has("station"):
 		if not land.free_tile(u.station):
 			u.erase("station")
-		elif u.pos.distance_squared_to(Vector2(u.station))>.0004:
-			travel(u,u.station)
+		elif u.pos.distance_squared_to(Vector2(u.station)) > .0004:
+			travel(u, u.station)
 	elif u.mode == "assault":
 		travel(u, u.goal, 2)
 	elif u.mode == "march" and travel(u, u.goal):
@@ -524,9 +556,9 @@ func separate():
 					var offset = u.pos - v.pos
 					if offset.length_squared() >= 0.64:
 						continue
-					var force=.35
-					if u.side==v.side and (u.has("station") or v.has("station")):
-						force=.074
+					var force = .35
+					if u.side == v.side and (u.has("station") or v.has("station")):
+						force = .074
 					var push = offset.normalized() * (0.8 - offset.length()) * force
 					if push == Vector2.ZERO:
 						push = Vector2(0.12, 0.08)
