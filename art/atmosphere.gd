@@ -2,7 +2,6 @@ extends RefCounted
 const U=Vector3.UP
 const RULES=preload("res://engine/rules.gd").DATA
 const FIRE=Color("ff8634")
-const INK=Color("211923a4")
 var fx
 var stage
 var t:float
@@ -118,12 +117,8 @@ func deliveries(dt):
 func feet(u,node,dt):
 	var p=node.position
 	var long_body=u.kind in ["Ram","Cart","Rider","Onager"]
-	var scale=Vector3(.95,1.43,1.) if long_body else Vector3(.698,.61,1.)
 	var along=node.basis.z
-	var axis=Basis(node.basis.x,-along,U).scaled_local(scale)
-	fx.mist.put(p+U*.045,axis,INK)
 	if u.kind=="Cart":
-		fx.mist.put(p+U*.051+along*.47,axis,INK)
 		if u.mine!=null and u.mode=="harvest" and u.loading>0. and not u.walking:
 			load_ore(u,node)
 	if node.pace>.16 and fx.rng.randf()<node.pace*dt*(7.9 if long_body else 4.17):
