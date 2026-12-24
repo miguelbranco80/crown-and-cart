@@ -10,6 +10,7 @@ var wear_texture:ImageTexture
 var footprints={}
 var permanent:Image
 var season:int
+var crowns=[]
 
 func stamp(img,p,diameter,shadow,dirt,square=false):
 	var key=Vector4i(roundi(diameter*RES),roundi(shadow*100),roundi(dirt*100),int(square))
@@ -152,5 +153,7 @@ func tree(pos):
 	var tree_kind=palette[int(k*4)]
 	if not surface.land.AREA.has_point(Vector2i(p.round())) and tree_kind in ["broadleaf","oak"] and k>.71:
 		tree_kind="spruce"
+	if season==2 and tree_kind in ["broadleaf","oak"] and surface.land.AREA.has_point(Vector2i(p.round())):
+		crowns.append(surface.world(p,scale*1.91))
 	put(tree_kind,p,scale,-.039,2.76)
 	if rng.randf()<.6:put("briar",p+Vector2(.34,.41),.87,-.04,.81)
