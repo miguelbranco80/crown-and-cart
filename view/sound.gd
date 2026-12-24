@@ -25,6 +25,7 @@ var voices=[]
 var last_cue={}
 var beds=[]
 var cursor=0
+var seconds=0.
 var urgency=0.
 var blend=0.
 var paused=false
@@ -49,7 +50,6 @@ func _ready():
 
 func play(key,volume=-15.,pitch=1.):
 	if not enabled or voices.is_empty():return
-	var seconds=Time.get_ticks_msec()*.001
 	if seconds-last_cue.get(key,-100.)<INTERVAL.get(key,.054):return
 	last_cue[key]=seconds
 	var voice=voices[cursor]
@@ -63,6 +63,7 @@ func engage():
 	urgency=11.
 
 func _process(dt):
+	seconds+=dt
 	urgency=maxf(0.,urgency-dt)
 	blend=move_toward(blend,1. if urgency>0 else 0.,dt*(.59 if urgency>0 else .264))
 	var amplitude=[sqrt(1.-blend)*.345,sqrt(blend)*.362,.223-.137*blend]
