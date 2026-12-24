@@ -129,9 +129,20 @@ func human(kind):
 	joint("body","saddle" if ride else "",Vector3.ZERO if ride else U*.477)
 	head(kind)
 	joint("head","body",U*.364)
-	# Short flowing surcoat.
-	quad(Vector3(-.193,-.306,-.136),Vector3(.193,-.306,-.136),Vector3(.113,0,0),Vector3(-.113,0,0),dye,.58)
-	quad(Vector3(-.193,-.308,-.14),Vector3(.193,-.308,-.14),Vector3(.188,-.286,-.129),Vector3(-.188,-.286,-.129),GILT)
+	# Pleats, gold piping and flexible corners are all pinned at the neck.
+	for i in 8:
+		for j in 4:
+			var k=vertices.size()
+			for ij in [Vector2i(0,0),Vector2i(1,0),Vector2i(1,1),Vector2i(0,1)]:
+				var across=(i+ij.x)/4.-1.
+				var drop=[.0,.39,.72,.93,1.][j+ij.y]
+				var fold=cos(across*PI*2.45)*drop
+				var tip=drop*(1.-.11*across*across)
+				var q=Vector3(across*(.117+.076*drop),-.316*tip,-drop*.118+.029*fold)
+				detail=Vector2(8,drop)
+				var n=Vector3(.37*sin(across*PI*2.45),.406,-1.).normalized()
+				vertex(q,n,(GILT if j==3 else dye).lightened(fold*.11))
+			indices.append_array(PackedInt32Array([k,k+2,k+1,k,k+3,k+2]))
 	joint("cloak","body",Vector3(0,.25,-.084))
 	for s in [-1,1]:
 		var suffix=str(s)
@@ -162,9 +173,9 @@ func human(kind):
 		shield()
 		joint("shield","wrist1",Vector3(.031,-.181,-.021))
 
-func horse(pulling):
-	var coat=Color("99502c") if pulling else Color("88401e")
-	var mane=Color("332021")
+func horse(pulling,variation):
+	var coat=Color("99502c") if pulling else [Color("88401e"),Color("664333"),Color("cdbea7"),Color("442f2b"),Color("a75828")][variation]
+	var mane=Color("332021") if variation!=2 else Color("73655c")
 	var socks=Color("e2cd99")
 	# The root is between the fore and hind hoof contacts, aligned to +Z.
 	var base=Vector3(0,.69,.518 if pulling else 0.)
@@ -206,7 +217,27 @@ func horse(pulling):
 	oval(Vector3(0,.327,.233),Vector3(.112,.137,.173),coat,10,7,0.,.89,Basis(X,.41))
 	segment(Vector3(0,.369,.249),Vector3(0,.213,.46),.106,.079,coat.lightened(.073))
 	oval(Vector3(0,.207,.464),Vector3(.081,.078,.102),mane.lightened(.114),9,6)
-	segment(Vector3(0,.445,.27),Vector3(0,.285,.482),.027,.019,IVORY)
+	if not pulling:
+		# The chamfron leaves both eyes and the nostrils clear.
+		detail=METAL
+		var brow=Vector3(0,.457,.282)
+		var nose=Vector3(0,.303,.473)
+		for s in [-1,1]:
+			var cheek=Vector3(s*.094,.412,.3)
+			var bridge=Vector3(0,.398,.383)
+			tri(brow,cheek,bridge,CHAIN)
+			tri(cheek,nose,bridge,PLATE)
+			rod(cheek,nose,.008,GILT,5)
+		rod(brow,nose,.016,GILT,5)
+		oval(Vector3(0,.42,.363),Vector3(.034,.035,.03),dye,7,5)
+		detail=Vector2.ZERO
+	elif variation!=3:
+		segment(Vector3(0,.445,.27),Vector3(0,.285,.482),.027,.019,IVORY)
+	if variation==2:
+		for k in 16:
+			var theta=k*2.39996
+			var p=Vector3(.114*sin(theta),.30+.05*cos(k*.783),.235+.11*cos(theta))
+			oval(p,Vector3(.008,.018,.018),mane,5,3)
 	for s in [-1,1]:
 		segment(Vector3(s*.067,.407,.172),Vector3(s*.101,.568,.211),.047,.002,coat)
 		oval(Vector3(s*.098,.37,.3),Vector3(.018,.024,.023),BLACK,8,5)
@@ -221,6 +252,9 @@ func horse(pulling):
 	joint("neck","horse",Vector3(0,.072,.249))
 	segment(Vector3.ZERO,Vector3(0,-.192,-.122),.039,.077,mane)
 	segment(Vector3(0,-.192,-.122),Vector3(0,-.535,-.184),.077,.03,mane)
+	for i in 4:
+		var root=Vector3(.032*(i-1.5),-.128,-.098)
+		segment(root,root+Vector3(.024*(i-1.5),-.347-.043*(i%3),-.136),.034,.009,mane.lightened(.036*(i%3)))
 	joint("tail","horse",Vector3(0,.115,-.492))
 	# A forward bending knee on each foreleg, a reversed hock on each hind leg.
 	for i in 4:
@@ -355,9 +389,9 @@ func artillery():
 func tapered_head():
 	segment(Z*.92,Z*1.017,.117,.068,PLATE)
 
-func build_unit(kind,side):
+func build_unit(kind,side,variation=0):
 	heraldry(side)
-	if kind in ["Rider","Cart"]:horse(kind=="Cart")
+	if kind in ["Rider","Cart"]:horse(kind=="Cart",variation)
 	if kind=="Onager":artillery()
 	elif kind in ["Cart","Ram"]:vehicle(kind=="Cart")
 	else:human(kind)

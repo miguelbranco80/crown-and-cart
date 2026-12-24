@@ -20,6 +20,17 @@ func _init():
 		if kind=="Cart":
 			assert(not actor.joints.load.visible)
 			assert(not actor.joints.has("saddle"))
+		actor.pose(1.,0.,0.,0.,0.,true)
+		actor.align_ground(Grade.new(),Vector2.ZERO,.1)
+		assert(actor.pitch<0. and actor.roll<0.)
+		if kind in ["Cart","Ram","Rider","Onager"]:
+			for q in [Vector3(.28,0,.45),Vector3(-.28,0,-.45)]:
+				var foot=actor.transform*q
+				assert(absf(foot.y-Grade.new().height(Vector2(foot.x,foot.z)))<.01)
 		actor.free()
 	print("Animated joints, equipment and geometry passed")
 	quit()
+
+class Grade:
+	func height(pos):
+		return pos.y*.204-pos.x*.15

@@ -9,11 +9,14 @@ var phase=0.0
 var prev:Vector2
 var grounded=false
 var material
-var old_position=Vector3.ZERO
+var pitch=0.0
+var roll=0.0
+var offset=0.0
 
 func setup(template,mat,name_id,id):
 	kind=name_id
 	phase=fmod(id*2.417,TAU)
+	gait=phase
 	material=mat
 	for part in template:
 		var joint=MeshInstance3D.new()
@@ -48,7 +51,7 @@ func walk_horse(t):
 	for i in 4:
 		var rear=i>=2
 		var id=str(i)
-		var cycle=stride+[0.,PI,PI+.38,.38][i]
+		var cycle=stride+[0.,PI,PI+.43,.43][i]
 		var step_z=sin(cycle)*.228*pace+(-.036 if rear else .026)
 		var up=pow(maxf(0,cos(cycle)),1.56)*.125*pace
 		var upper=joints["upper"+id]
@@ -140,7 +143,35 @@ func pose(t,dt,dist,hit,attack,cargo):
 	rotation.z=sin(hit*PI)*.112
 	rotation.x=-hit*.099
 
-func follow(u,pos,goal,t,dt,delay):
+# Fit a plane through front and rear contacts. Axles and hooves follow the
+# grade while the rider stays more upright than the mount. Cap the incline
+# near cliffs, where one sample may be outside the walkable world.
+func align_ground(surface,pos,dt):
+	var long=kind in ["Ram","Onager","Cart","Rider"]
+	var span=.826 if kind=="Cart" else .42 if long else .16
+	var half_width=.287 if long else .127
+	var forward=Vector2(sin(rotation.y),cos(rotation.y))
+	var lateral=Vector2(forward.y,-forward.x)
+	var front=surface.height(pos+forward*span)
+	var back=surface.height(pos-forward*span)
+	var left=surface.height(pos-lateral*half_width)
+	var right=surface.height(pos+lateral*half_width)
+	var gain=1.-exp(-21.*dt) if grounded else 1.
+	var lean=1. if long else .39
+	var tilt=clampf(atan2(back-front,2.*span),-.269,.269)
+	var bank=clampf(atan2(right-left,2.*half_width),-.189,.189)
+	pitch=lerpf(pitch,tilt*lean,gain)
+	roll=lerpf(roll,bank*lean,gain)
+	var lift=clampf((front+back)*.5-position.y,-.026,.081)
+	offset=lerpf(offset,lift,gain)
+	position.y+=offset
+	rotation.x+=pitch
+	rotation.z+=roll
+	if kind=="Rider":
+		joints.body.rotation.x-=pitch*.63
+		joints.body.rotation.z=-roll*.62
+
+func follow(u,pos,goal,t,dt,delay,surface,blend):
 	var motion=pos-prev
 	var dist=motion.length() if grounded else 0.0
 	if not grounded:
@@ -156,10 +187,9 @@ func follow(u,pos,goal,t,dt,delay):
 	elif dist>.002:
 		rotation.y=lerp_angle(rotation.y,atan2(motion.x,motion.y),minf(1,dt*10.))
 	prev=pos
-	grounded=true
 	var attack=0.0
 	if u.cool>0.0:
-		var elapsed=delay-u.cool+fmod(t,.1)
+		var elapsed=delay-u.cool+.1*blend
 		attack=(1.-smoothstep(.092,.404,elapsed))*smoothstep(-.047,.076,elapsed)
 		if kind=="Onager":
 			attack=(1.-smoothstep(.65,3.82,elapsed))*smoothstep(.1,.205,elapsed)
@@ -168,3 +198,5 @@ func follow(u,pos,goal,t,dt,delay):
 		elif goal!=null:
 			attack=maxf(attack,(1.-smoothstep(0.,.217,u.cool))*.26)
 	pose(t,dt,dist,u.hit*2.6,attack,u.cargo>0)
+	align_ground(surface,pos,dt)
+	grounded=true

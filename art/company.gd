@@ -85,7 +85,7 @@ func sync(field,dt):
 			if u.kind=="Farm":node.get_child(0).rotation.z=-field.clock*.942-.42
 		else:
 			var target=g.actors.get(u.target)
-			node.follow(u,pos,target.pos if target else null,field.clock,dt,stats.get("delay",0.))
+			node.follow(u,pos,target.pos if target else null,field.clock,dt,stats.get("delay",0.),stage.surface,field.blend)
 	for id in actors.keys():
 		if not g.actors.has(id):
 			actors[id].free()
