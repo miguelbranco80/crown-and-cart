@@ -19,6 +19,7 @@ var glow
 var fire
 var atmosphere
 var tracks
+var ore
 var stones
 var shafts
 var shards
@@ -60,7 +61,11 @@ func reset(world):
 	var rock=Kit.new()
 	rock.oval(Vector3.ZERO,Vector3.ONE*.153,Color("67594c"),9,6,.16)
 	stones=Batch.new(self,stage.mats.model,rock.mesh(),128)
-	batches=[mist,glow,fire,shafts,shards,stones]
+	var nugget=Kit.new()
+	nugget.detail=Vector2(4,0)
+	nugget.oval(Vector3.ZERO,Vector3(.071,.072,.094),Color("ffcc47"),6,4,.19)
+	ore=Batch.new(self,stage.mats.troops,nugget.mesh(),120)
+	batches=[mist,glow,fire,shafts,shards,stones,ore]
 	tracks=preload("res://art/tracks.gd").new(self)
 	atmosphere=preload("res://art/atmosphere.gd").new(self)
 

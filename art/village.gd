@@ -261,7 +261,7 @@ func depot():
 
 func mine(full=true):
 	var gray=Color("7f7466")
-	detail=Vector2.ZERO
+	detail=Vector2(10,0)
 	for i in 18:
 		var a=i*TAU/18
 		var p=Vector3(sin(a)*.72,.04,cos(a)*.52-.16)
@@ -270,24 +270,46 @@ func mine(full=true):
 		oval(p,Vector3(s,s*(1.86-p.z),s),gray.lightened(rng.randf_range(-.11,.22)),7,4,.237)
 	oval(Vector3(0,.398,-.28),Vector3(.69,.66,.565),gray,9,5,.23)
 	detail=TIMBER
+	# Braced adit and a short, iron-bound ore railway.
 	block(0,-.12,.348,.605,.75,.1,NIGHT)
+	for i in [-1,1]:
+		var x=i*.309
+		for zz in [0.,.205]:
+			block(x,-.015,.394-zz,.084,.612,.075,CEDAR)
+			block(x,.052,.391-zz,.115,.077,.091,IRON)
+		for k in 4:
+			block(x*.81,.14+k*.124,.37,.037,.086,.068,POST)
+	for i in range(-3,4):
+		block(i*.076,.637,.423,.073,.068,.147,BARK if i%2==0 else POST)
 	for i in [-1,1]:
 		block(.312*i,-.11,.481,.119,.89,.157,POST)
 		beam(Vector3(.303*i,.389,.549),Vector3(.103*i,.669,.549),.066,CEDAR)
 	beam(Vector3(-.446,.719,.481),Vector3(.446,.719,.481),.134,ASH)
+	for side in [-1,1]:
+		for y in [.086,.539,.704]:
+			detail=METAL
+			oval(Vector3(.31*side,y,.562),Vector3(.023,.019,.016),IRON,5,3)
 	lantern(Vector3(.352,.614,.639))
 	for j in 4:
 		block(0,.001,.44+j*.144,.651,.031,.061,POST)
 	for i in [-1,1]:
-		block(i*.145,.024,.651,.03,.029,.767,SLATE)
+		detail=METAL
+		block(i*.145,.026,.651,.033,.031,.767,SLATE)
+		for k in 4:
+			oval(Vector3(.184*i,.031,.44+k*.144),Vector3.ONE*.014,IRON,5,3)
 	if full:
 		detail=METAL
 		for i in 16:
 			var p=Vector3(.567+rng.randf_range(-.226,.184),.174,.598+rng.randf_range(-.096,.153))
 			oval(p,Vector3(.144,.148,.117),GILT,6,4,.255)
-		for i in 8:
-			var p=Vector3(-.314+rng.randf_range(-.15,.544),.958,.029)
-			oval(p,Vector3(.137,.178,.143),GILT,5,3,.363)
+		for i in 12:
+			var p=Vector3(-.312+rng.randf_range(-.15,.544),.966+rng.randf_range(-.056,.081),.029+rng.randf_range(-.091,.15))
+			var s=rng.randf_range(.066,.178)
+			oval(p,Vector3(s*.83,s*1.39,s*.99),GILT.lightened(rng.randf_range(-.127,.21)),6,4,.376)
+		var save=shift(Vector3(-.591,.042,.536),-.587)
+		crate(Vector3(0,.0,0),.229)
+		barrel(Vector3(-.12,.0,.243),.111)
+		frame=save
 	else:
 		beam(Vector3(-.35,.074,.643),Vector3(.379,.677,.643),.132,POST)
 

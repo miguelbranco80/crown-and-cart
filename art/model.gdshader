@@ -73,6 +73,14 @@ void fragment(){
 		c+=vec3(0.07,0.082,0.09)*pow(1.-max(dot(NORMAL,VIEW),0.),3.);
 	} else if(UV.x>4.5 && UV.x<5.5){
 		glow=c*(0.58+0.11*sin(seconds*6.+ws.z*16.));
+	} else if(UV.x>9.5 && UV.x<10.5){
+		vec2 face=vec2(dot(ws.xz,lateral),ws.y);
+		float stone=grit(face*.41);
+		float fault=fract((ws.y+sin(ws.z+ws.x*1.3)*.166+.087*stone)*6.);
+		c*=.55+.52*stone+.166*grit1+.196*grit2;
+		c*=.78+.22*smoothstep(.0,.23,fault);
+		c=mix(c,vec3(.95,.67,.216),.72*smoothstep(.699,.79,stone+.081*grit1)*smoothstep(.64,1.01,local.y));
+		if(season==1.) c=mix(c,vec3(.716,.819,.943),smoothstep(.662,.94,normal_ws.y+grit1*.19)*.82);
 	} else if (UV.x>6.5 && UV.x<7.5){
 		c*=.95+.14*threads.x*threads.y+.16*(grit1-.5);
 		glow=c*.15;

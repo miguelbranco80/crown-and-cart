@@ -11,6 +11,7 @@ func run():
 	stage.surface=Surface.new(Land.new(0))
 	stage.focus(Vector2(29,19),1.)
 	stage.mats.model=StandardMaterial3D.new()
+	stage.mats.troops=stage.mats.model
 	var fx=stage.effects
 	fx.reset(stage)
 	var a={kind="Bow",pos=Vector2(27,19)}

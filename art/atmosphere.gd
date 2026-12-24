@@ -68,6 +68,24 @@ func site(u,at,hp,dt):
 				fx.glow.puff(at+Vector3(x,.796,.97),.59,Color(FIRE,.39))
 	if hp<.63:damaged(u,at,hp)
 
+func load_ore(u,node):
+	var cart=node.transform*Vector3(0,.572,-.762)
+	var mine=stage.surface.world(u.mine,.392)+Vector3(.197,0,.396)
+	var lerp_time=u.loading
+	# A succession of ore pieces thrown from the mine to the wagon.
+	# The real gold is still credited only after the cart docks at home.
+	for i in 8:
+		var phase=(lerp_time-.42*i)/.58
+		var bed=cart+node.basis*Vector3((i%3-1)*.144,.036*(i%2),.098*sin(i*4.2))
+		if phase<=0.:continue
+		phase=minf(1.,phase)
+		var point=mine.lerp(bed,phase)+U*(3.38*phase*(1.-phase))
+		fx.ore.put(point,Basis(Vector3(.39,.681,.91).normalized(),phase*8.7+i),Color.WHITE)
+		if phase<1.:
+			fx.glow.puff(point,.27,Color(fx.FLASH,.47))
+		elif i%3==0:
+			fx.glow.puff(bed,.19,Color(fx.SPARK,.64*pow(maxf(0.,sin(lerp_time*6.+i)),5.)))
+
 func feet(u,node,dt):
 	var p=node.position
 	var long_body=u.kind in ["Ram","Cart","Rider","Onager"]
@@ -75,7 +93,10 @@ func feet(u,node,dt):
 	var along=node.basis.z
 	var axis=Basis(node.basis.x,-along,U).scaled_local(scale)
 	fx.mist.put(p+U*.045,axis,INK)
-	if u.kind=="Cart":fx.mist.put(p+U*.051+along*.47,axis,INK)
+	if u.kind=="Cart":
+		fx.mist.put(p+U*.051+along*.47,axis,INK)
+		if u.mine!=null and u.mode=="harvest" and u.loading>0. and not u.walking:
+			load_ore(u,node)
 	if node.pace>.16 and fx.rng.randf()<node.pace*dt*(7.9 if long_body else 4.17):
 		var where=p+fx.drift(.12)+U*.087-along*(.457 if long_body else .13)
 		fx.emit("puff",where,fx.drift(.159)+U*.19,.47 if long_body else .37,.49 if long_body else .316,Color(fx.DUST,.47))
