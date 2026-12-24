@@ -22,3 +22,24 @@ vec3 finish_color(vec3 c,vec2 p) {
 	vec3 out_col=mix(desat,c,smoothstep(0.05,0.89,vis));
 	return mix(vec3(0.085,0.134,0.191)+desat*0.12,out_col,vis)*(1.0-0.14*cloud(p));
 }
+
+uniform sampler2D clearance:repeat_disable,filter_linear;
+uniform bool show_soldiers=false;
+uniform vec3 focus;
+uniform vec3 screen_x;
+uniform vec3 screen_y;
+uniform vec3 towards;
+// A stable, dithered opening through foreground rock, towers and branches.
+// Compute screen coordinates in world space so depth and colour passes agree.
+bool obscures(vec3 world) {
+	if (!show_soldiers) return false;
+	vec3 r=world-focus;
+	vec2 xy=vec2(dot(r,screen_x),dot(r,screen_y))+.5;
+	vec2 guard=texture(clearance,xy).rg;
+	if(guard.y<.005) return false;
+	float gap=dot(r,towards)-(guard.x*255.-128.)*.25;
+	float density=guard.y*smoothstep(.59,1.27,gap);
+	vec2 pixel=floor(xy*vec2(1280.,720.));
+	float n=fract(52.982*fract(dot(pixel,vec2(.06711,.00584))));
+	return n<density;
+}

@@ -22,6 +22,7 @@ void vertex(){
 	}
 }
 void fragment(){
+	if(obscures(ws)) discard;
 	vec3 col=COLOR.rgb;
 	float hull=grit(local.xy*.47+local.zx*.61);
 	if (UV.x>7.5){

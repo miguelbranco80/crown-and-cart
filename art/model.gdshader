@@ -14,6 +14,7 @@ void vertex(){
 	normal_ws=MODEL_NORMAL_MATRIX*NORMAL;
 }
 void fragment(){
+	if(obscures(ws)) discard;
 	vec3 c=COLOR.rgb;
 	vec3 n=abs(normalize(normal_ws));
 	vec2 p=local.xy+vec2(local.z,0.0);

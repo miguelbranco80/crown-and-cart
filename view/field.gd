@@ -86,6 +86,7 @@ func animate(dt):
 		if effects[i].age>.81:effects.remove_at(i)
 	stage.time(clock)
 	stage.company.sync(self,dt)
+	stage.sightlines.update(self)
 	stage.effects.update(self,dt)
 	stage.markers.refresh(self)
 	stage.company.place_ghost(ui.placing if ui.over_field() else "",ui.cursor_cell())

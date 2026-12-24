@@ -56,7 +56,7 @@ func sync(field,dt):
 		var stats=Rules.DATA[u.kind]
 		var structure=stats.has("radius")
 		if not actors.has(u.id):
-			var model=library.piece(u.kind,u.side,stage.mats.model,u.id)
+			var model=library.piece(u.kind,u.side,stage.mats.model if structure else stage.mats.troops,u.id)
 			add_child(model)
 			actors[u.id]=model
 		var node=actors[u.id]

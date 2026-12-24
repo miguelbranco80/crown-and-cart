@@ -7,6 +7,7 @@ const River=preload("res://art/river.gdshader")
 var cam=Camera3D.new()
 var sun=DirectionalLight3D.new()
 var surface
+var sightlines
 var pasture
 var markers=preload("res://art/markers.gd").new()
 var effects=preload("res://art/effects.gd").new()
@@ -95,6 +96,8 @@ func start(source,mask):
 		if b is MultiMeshInstance3D:
 			var box=b.get_aabb()
 			groves.append([b,box.get_center(),box.size.length()*.5])
+	mats.troops=mats.model.duplicate()
+	sightlines=preload("res://art/sightlines.gd").new(self)
 	company.reset(self)
 	effects.reset(self)
 

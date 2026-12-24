@@ -70,7 +70,11 @@ func run():
 	assert(app.camera.x > 26)
 	press(KEY_H)
 	assert(app.camera.x < 12)
+	app.field.animate(.02)
+	assert(app.stage.sightlines.active)
 	press(KEY_F2)
+	app.field.animate(.02)
+	assert(not app.stage.sightlines.active)
 	assert(app.photo and not app.hud.visible and app.stage.center==Vector2(640,360))
 	press(KEY_SPACE)
 	tick=app.game.tick
