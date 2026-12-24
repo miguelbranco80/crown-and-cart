@@ -148,39 +148,85 @@ func draw_bow(attack):
 		)
 
 
+const MARCH = .849
+const STANCE = .391
+var legs = [Vector3.ZERO, Vector3.ZERO]
+var flexes = [.0, .0]
+
+
+# Keep the sole in world space during support. The trailing leg folds at
+# the knee and carries the heel forward on the recovery swing. Lower the
+# hips before solving either leg so neither needs to stretch to land.
+func footwork(bob):
+	var body = joints.body
+	var height = lerpf(.442 + bob, .428 + .014 * cos(2. * gait - TAU * STANCE), pace)
+	for i in 2:
+		var side = 1 - i * 2
+		var step = fposmod(gait / TAU - i * .5, 1.)
+		var offset_z = (.5 * STANCE - step) * MARCH
+		var lift = .0
+		var flex = .0
+		if step > STANCE:
+			var f = (step - STANCE) / (1. - STANCE)
+			var carry = 1. - 2. * f
+			offset_z = (
+				MARCH
+				* (
+					STANCE * (smoothstep(.0, 1., f) - .5)
+					- (1. - STANCE) * f * (1. - f) * carry * carry * carry
+				)
+			)
+			var arc = maxf(.0, sin(PI * f))
+			lift = .131 * pow(arc, 1.26) * (1. + .304 * carry) * pace
+			flex = .744 * sin(TAU * f) * arc * pace
+		var foot = Vector3(side * lerpf(.101, .077, pace), .048 + lift, lerpf(side * .046, offset_z, pace))
+		var hip = body.basis * joints["thigh" + str(side)].position
+		var diff = foot - hip
+		height = minf(height, diff.y + sqrt(maxf(.0, .410 * .410 - diff.x * diff.x - diff.z * diff.z)))
+		feet[i] = Vector2(offset_z, lift)
+		legs[i] = diff
+		flexes[i] = flex
+	body.position.y = height
+	for i in 2:
+		var id = str(1 - 2 * i)
+		var thigh = joints["thigh" + id]
+		var shin = joints["boot" + id]
+		var shoe = joints["shoe" + id]
+		var offset_hip = legs[i] - Vector3.UP * height
+		var plane = Basis(Vector3.BACK, atan2(offset_hip.x, -offset_hip.y))
+		var target = plane.transposed() * offset_hip
+		thigh.basis = Basis.IDENTITY
+		bend(thigh, shin, .208, .203, -target.y, target.z)
+		thigh.basis = body.basis.transposed() * plane * thigh.basis
+		shoe.basis = (body.basis * thigh.basis * shin.basis).transposed() * Basis(Vector3.RIGHT, flexes[i])
+
+
 func walk_person(t, attack):
 	var ride = kind == "Rider"
 	var arch = kind == "Bow"
 	var stride = gait
 	var breath = .006 * sin(t * 3.2 + phase)
 	var bob = breath + .018 * cos(2 * stride) * pace
-	if not ride:
-		joints.body.position.y = .442 + bob
-	else:
+	if ride:
 		joints.body.position.y = .016 + bob * .41
 	joints.body.rotation.x = pace * .119 + attack * .217 + breath
 	if ride:
 		joints.body.rotation.x += pace * .082 - joints.horse.rotation.x * .71
 	joints.body.rotation.y = (.083 * pace * sin(stride) + attack * .19) * (-1 if arch else 1)
+	if not ride:
+		footwork(bob)
 	joints.head.rotation.y = .17 * sin(phase + t * 1.61) * (1. - pace) - joints.body.rotation.y
 	joints.head.rotation.x = -joints.body.rotation.x * .854 - .044
 	joints.cloak.rotation.x = .053 + .34 * pace + .07 * sin(t * 4.71 + phase)
 	for i in 2:
 		var sign_x = 1 if i == 0 else -1
 		var id = str(sign_x)
-		var thigh = joints["thigh" + id]
-		var boot = joints["boot" + id]
 		if ride:
+			var thigh = joints["thigh" + id]
+			var boot = joints["boot" + id]
 			thigh.rotation.x = -1.0
 			thigh.rotation.z = sign_x * .346
 			boot.rotation.x = 1.24
-		else:
-			var cycle = stride + PI * i
-			var dz = .148 * pace * sin(cycle) + sign_x * .046
-			var up = maxf(0, cos(cycle)) * .116 * pace
-			thigh.rotation.z = sign_x * .079
-			bend(thigh, boot, .208, .203, .393 + bob - up - .149 * absf(dz), dz)
-			thigh.rotation.x -= joints.body.rotation.x
 		if arch:
 			continue
 		var arm = joints["arm" + id]
@@ -244,7 +290,7 @@ func reins():
 
 func stride_by(dt, dist):
 	advance += dist
-	gait += dist * TAU / (STRIDE if kind == "Rider" else TROT if kind == "Cart" else .849)
+	gait += dist * TAU / (STRIDE if kind == "Rider" else TROT if kind == "Cart" else MARCH)
 	if dt > 0:
 		pace = move_toward(pace, clampf(dist / dt * .71, 0., 1.), dt * 11)
 

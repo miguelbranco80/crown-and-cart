@@ -70,8 +70,8 @@ func draw_actors(field):
 			continue
 		if kind in ["Pike", "Bow"]:
 			stamp(p, axis, .91, .96, .376)
-			for s in ["boot1", "boot-1"]:
-				var sole = node.joints[s].global_transform * Vector3(0., -.203, .022)
+			for s in ["shoe1", "shoe-1"]:
+				var sole = node.joints[s].global_transform * Vector3(0., .0, .022)
 				var lift = clampf(sole.y - p.y - .052, .0, .124)
 				stamp(sole, axis, .272 + lift, .367 + lift, .459 * (1. - 5.21 * lift))
 			continue

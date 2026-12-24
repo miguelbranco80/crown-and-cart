@@ -274,12 +274,22 @@ func human(kind):
 		joint("thigh" + suffix, "body", Vector3(s * (.162 if ride else .069), 0, 0))
 		segment(Vector3.ZERO, -U * .185, .052, .034, LEATHER)
 		segment(-U * .021, -U * .061, .055, .053, ASH if ranged else PLATE)
+		if not ride:
+			segment(-U * .126, -U * .178, .046, .042, LEATHER)
+			segment(-U * .125, -U * .139, .047, .046, ASH)
+			joint("boot" + suffix, "thigh" + suffix, -U * .208)
+			oval(Vector3(.0, .003, .019), Vector3(.043, .044, .086), BLACK, 8, 5)
+			oval(Vector3(.0, .011, -.006), Vector3(.044, .049, .051), LEATHER, 7, 5)
+			box(Vector3(0, -.038, .023), Vector3(.078, .018, .143), BLACK)
+			oval(Vector3(.0, -.012, .074), Vector3(.044, .031, .039), BLACK, 8, 5)
+			segment(Vector3(0, .015, .021), Vector3(0, .015, .043), .034, .032, LEATHER)
+			joint("shoe" + suffix, "boot" + suffix, -U * .203)
+			continue
 		oval(Vector3(0, -.203, .022), Vector3(.048, .048, .093), BLACK, 7, 4)
-		if ride:
-			var toe = Vector3(.052 * s, -.24, .043)
-			rod(Vector3(.055 * s, -.02, -.024), toe, .008, LEATHER, 5)
-			rod(Vector3(-.035 * s, -.24, .043), toe, .012, GILT, 5)
-			rod(Vector3(.044 * s, -.148, .038), toe, .007, GILT, 5)
+		var toe = Vector3(.052 * s, -.24, .043)
+		rod(Vector3(.055 * s, -.02, -.024), toe, .008, LEATHER, 5)
+		rod(Vector3(-.035 * s, -.24, .043), toe, .012, GILT, 5)
+		rod(Vector3(.044 * s, -.148, .038), toe, .007, GILT, 5)
 		joint("boot" + suffix, "thigh" + suffix, -U * .208)
 	if ranged:
 		bow()
