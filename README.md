@@ -51,7 +51,7 @@ The enemy castle is marked from the start. Other enemies disappear when they lea
 | Double-click a unit | Select the same troop type in view |
 | Shift-click | Change selection, repeat placement or train up to five troops |
 | Click a selected troop portrait / Shift-click | Keep only that type / remove it |
-| Right-click | Move, attack, gather, set a rally point or cancel placement |
+| Right-click | Move, attack, gather, set a rally point or cancel placement. Look for crossed swords, a pickaxe or a flag on the pointer. |
 | Shift + right-click | Queue another stop on the route |
 | Right-drag on open ground | Preview the line and choose which way troops face |
 | T | Cycle ranks, spread and wedge, including during a drag |

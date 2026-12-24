@@ -4,6 +4,7 @@ const Interface = preload("res://view/interface.gd")
 const Battle = preload("res://engine/match.gd")
 const Lord = preload("res://engine/lord.gd")
 const Field = preload("res://view/field.gd")
+const Pointer = preload("res://view/pointer.gd")
 const Stage = preload("res://art/stage.gd")
 const Surface = preload("res://art/surface.gd")
 const VIEW = Rect2(0, 50, 1000, 630)
@@ -25,6 +26,7 @@ var glaze = ShaderMaterial.new()
 var stage = Stage.new()
 var surfaces = {}
 var field = Field.new()
+var pointer = Pointer.new()
 var game
 var lord
 var accumulator = 0.0
@@ -68,6 +70,10 @@ func _notification(what):
 		photo_mode(false)
 		map_drag = false
 		drag = null
+
+
+func _exit_tree():
+	pointer.clear()
 
 
 func _ready():
@@ -383,6 +389,8 @@ func watch_fall(dt):
 
 
 func _process(delta):
+	if state != "battle" or help or photo:
+		pointer.apply(Pointer.POINT)
 	sound.paused = state == "pause" or help or frozen or settings
 	if state == "menu" and not light_menu:
 		cover.advance(delta)
@@ -424,6 +432,7 @@ func _process(delta):
 	var unit = field.pick(get_global_mouse_position()) if over_field() else null
 	hover = unit.id if unit else 0
 	ore = field.pick_mine(get_global_mouse_position()) if over_field() and placing == "" else null
+	pointer.apply(pointer.which(self, get_global_mouse_position()))
 	field.animate(step)
 	field.queue_redraw()
 
@@ -557,7 +566,9 @@ func action(key, batch = false):
 		game.cancel(selection()[0])
 	elif key == "march":
 		placing = ""
-		marching = true
+		marching = selection().any(func(u): return u.kind in Battle.Rules.FIGHTERS)
+		if not marching:
+			say("Select fighters to attack-move")
 	elif key == "hold":
 		marching = false
 		game.order(selection(), "hold")
@@ -792,6 +803,9 @@ func issue(pos, screen = null, via_map = false, append = false, layout = {}):
 	elif unit and unit.kind == "Cart" and units.size() == 1 and units.front().id == unit.id:
 		mode = "harvest"
 		p = null
+	if mode == "attack" and units.all(func(u): return u.kind == "Cart"):
+		say("Carts cannot fight    •    Right-click open ground to move")
+		return
 	if layout.is_empty() and mode in ["move", "march"]:
 		layout = game.arrangement(units, mode, p, formation, Vector2.ZERO, append)
 	var accepted = game.order(units, mode, p, target, append, layout)
@@ -817,7 +831,12 @@ func issue(pos, screen = null, via_map = false, append = false, layout = {}):
 		elif u.kind == "Onager" and mode == "attack" and game.distance(u, unit) < game.DATA.Onager.minimum:
 			say("Too close for the onager    •    Back up beyond the red ring")
 	sound.play("click", -17, .65)
-	field.add_effect("order" if mode == "move" else mode, mark)
+	var effect = mode
+	if game.DATA[units.front().kind].has("radius"):
+		effect = "order"
+	elif mode == "harvest" and not units.any(func(u): return u.kind == "Cart"):
+		effect = "march"
+	field.add_effect("order" if effect == "move" else effect, mark)
 	marching = false
 
 

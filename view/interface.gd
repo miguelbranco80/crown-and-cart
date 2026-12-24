@@ -352,7 +352,7 @@ func battle():
 			+ ("Click to build" if reason == "" else reason)
 			+ "    •    Right-click to cancel"
 		)
-	if ui.hover and g.actors.has(ui.hover) and ui.placing == "" and ui.notice_time <= 0:
+	if ui.hover and g.actors.has(ui.hover) and ui.placing == "" and not ui.marching and ui.notice_time <= 0:
 		var u = g.actors[ui.hover]
 		message = ("Rival " if u.side == 1 else "") + u.kind + "    •    " + g.DATA[u.kind].info
 	elif (
@@ -362,11 +362,22 @@ func battle():
 		and g.DATA[ui.selection()[0].kind].has("radius")
 	):
 		message = "Repair    •    Restores 24 health per second for 6 gold per second."
-	elif ui.over_field() and ui.ore != null and ui.placing == "":
-		message = (
-			"Gold mine    •    %d gold remaining    •    Right-click with a cart to gather"
-			% g.land.mines[ui.ore]
-		)
+	elif ui.over_field() and ui.ore != null and ui.placing == "" and not ui.marching:
+		var remaining = g.land.mines[ui.ore]
+		var hint = "Select a cart to gather gold"
+		var orders = ui.pointer
+		var cursor = orders.which(ui, mouse)
+		if remaining <= 0:
+			hint = "Mine exhausted"
+		elif cursor == orders.GOLD:
+			hint = "Right-click to gather gold"
+			if ui.selection().front().kind == "Castle":
+				hint = "Right-click to send new carts here"
+		elif cursor == orders.MARCH:
+			hint = "Right-click to attack-move to this mine"
+		elif cursor == orders.FLAG:
+			hint = "Right-click to rally near this mine"
+		message = "Gold mine    •    %d gold remaining    •    %s" % [remaining, hint]
 	for b in buttons:
 		if b[1].begins_with("filter_") and b[0].has_point(mouse):
 			message = (
