@@ -83,8 +83,9 @@ func set_quality(value):
 	finish.visible=not light_menu if state=="menu" else quality>0
 	var viewport=get_viewport()
 	viewport.msaa_3d=Viewport.MSAA_2X if quality==2 else Viewport.MSAA_DISABLED
-	viewport.scaling_3d_scale=[.74,.90,1.][quality]
-	stage.sun.shadow_enabled=quality>0
+	viewport.scaling_3d_scale=[.82,1.,1.][quality]
+	stage.sun.shadow_enabled=true
+	stage.sun.light_angular_distance=0.0 if quality==0 else .85
 	RenderingServer.directional_shadow_atlas_set_size([1024,2048,4096][quality],quality<2)
 
 
