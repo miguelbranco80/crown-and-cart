@@ -10,6 +10,7 @@ var ghost
 var preview_type = ""
 var stage
 var last_sites = []
+var battalion
 
 
 func reset(scene):
@@ -22,6 +23,7 @@ func reset(scene):
 	ghost = null
 	preview_type = ""
 	stage = scene
+	battalion = preload("res://art/battalion.gd").new(self, stage.mats.troops)
 	for tile in stage.surface.land.mines:
 		var mine = library.piece("Mine", 0, stage.mats.model)
 		add_child(mine)
@@ -46,6 +48,8 @@ func place_ghost(kind, cell):
 
 func retire(u):
 	if actors.has(u.id):
+		if u.kind in Rules.UNITS:
+			battalion.detach(actors[u.id])
 		stage.effects.fall(actors[u.id], u.kind)
 		actors.erase(u.id)
 	if rigs.has(u.id):
@@ -84,7 +88,7 @@ func sync(field, dt):
 		var structure = stats.has("radius")
 		if not actors.has(u.id):
 			var model = library.piece(
-				u.kind, u.side, stage.mats.model if structure else stage.mats.troops, u.id
+				u.kind, u.side, stage.mats.model if structure else stage.mats.troops, u.id, battalion
 			)
 			add_child(model)
 			actors[u.id] = model
@@ -144,6 +148,9 @@ func sync(field, dt):
 				stage.surface,
 				field.blend
 			)
+			if node.visible:
+				battalion.draw(node)
+	battalion.flush()
 	for id in actors.keys():
 		if not g.actors.has(id):
 			actors[id].free()

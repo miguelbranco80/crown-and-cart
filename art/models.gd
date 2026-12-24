@@ -5,6 +5,7 @@ const Troops = preload("res://art/figures.gd")
 const Puppet = preload("res://art/puppet.gd")
 const Rules = preload("res://engine/rules.gd")
 var cache = {}
+var shared_parts = {}
 
 
 func blueprint(kind, side, id = 0):
@@ -14,7 +15,9 @@ func blueprint(kind, side, id = 0):
 		return cache[key]
 	var data
 	if kind in Rules.UNITS:
-		data = Troops.new().build_unit(kind, side, coat)
+		var figure = Troops.new()
+		figure.shared_parts = shared_parts
+		data = figure.build_unit(kind, side, coat)
 	elif kind in ["Castle", "Tower", "GateLeaf"]:
 		var b = Fort.new()
 		if kind == "Castle":
@@ -34,10 +37,10 @@ func blueprint(kind, side, id = 0):
 	return data
 
 
-func piece(kind, side, mat, id = 0):
+func piece(kind, side, mat, id = 0, batches = null):
 	if kind in Rules.UNITS:
 		var node = Puppet.new()
-		node.setup(blueprint(kind, side, id), mat, kind, id)
+		node.setup(blueprint(kind, side, id), mat, kind, id, batches)
 		return node
 	var node = MeshInstance3D.new()
 	node.name = kind

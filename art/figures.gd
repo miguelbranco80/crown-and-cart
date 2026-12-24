@@ -9,10 +9,17 @@ const BLACK = Color("251d20")
 const X = Vector3.RIGHT
 const Z = Vector3.BACK
 var parts = []
+var shared_parts = {}
 
 
 func joint(id: String, parent: String, at = Vector3.ZERO):
-	parts.append([id, parent, at, mesh()])
+	# Wheels, hooves, armor and even limbs can be identical between several
+	# units. Match the full geometry and colors before uploading any mesh.
+	# Buffers in this key stay immutable and the following joint starts fresh.
+	var key = [vertices, normals, colors, params, indices]
+	if not shared_parts.has(key):
+		shared_parts[key] = mesh()
+	parts.append([id, parent, at, shared_parts[key]])
 	vertices = PackedVector3Array()
 	normals = PackedVector3Array()
 	colors = PackedColorArray()

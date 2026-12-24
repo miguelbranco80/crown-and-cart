@@ -1,6 +1,7 @@
 extends Node3D
 ## Positive Z is forward. Rotations about X bend the limbs in the sagittal plane.
 var joints = {}
+var sections = []
 var kind: String
 var gait = 0.0
 var advance = 0.0
@@ -14,22 +15,25 @@ var roll = 0.0
 var offset = 0.0
 
 
-func setup(template, mat, name_id, id):
+func setup(template, mat, name_id, id, batches = null):
 	kind = name_id
 	phase = fmod(id * 2.417, TAU)
 	gait = phase
 	material = mat
 	for part in template:
-		var joint = MeshInstance3D.new()
+		var joint = Node3D.new() if batches else MeshInstance3D.new()
 		joint.name = part[0]
-		joint.mesh = part[3]
-		joint.material_override = mat
+		if not batches:
+			joint.mesh = part[3]
+			joint.material_override = mat
 		var parent = joints[part[1]] if part[1] != "" else self
 		parent.add_child(joint)
 		joint.position = part[2]
 		if part[0].begins_with("wheel"):
 			joint.rotation.y = PI * .5 if part[2].x > 0 else -PI * .5
 		joints[part[0]] = joint
+	if batches:
+		batches.enlist(self, template)
 
 
 func bend(a, b, upper, lower, dy, dz, backwards = false):
