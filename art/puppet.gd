@@ -210,18 +210,24 @@ func follow(u, pos, goal, t, dt, delay, surface, blend):
 	var motion = pos - prev
 	var dist = motion.length() if grounded else 0.0
 	if not grounded:
-		rotation.y = (1.16 if u.side == 0 else -1.94)
+		if kind == "Cart":
+			rotation.y = 2.61 if u.side == 0 else 2.61-PI
+		else:
+			rotation.y = 1.16 if u.side == 0 else -1.94
 	elif kind == "Cart" and u.mine != null and u.loading > 0. and not u.walking:
 		var bay = (pos - Vector2(u.mine)).orthogonal()
 		var direction = atan2(bay.x, bay.y)
 		if cos(direction - rotation.y) < 0:
 			direction += PI
-		rotation.y = lerp_angle(rotation.y, direction, minf(1, dt * 8.))
+		rotation.y = rotate_toward(rotation.y, direction, dt * 3.62)
 	elif goal != null and not u.walking:
 		var look = Vector2(goal) - pos
 		rotation.y = lerp_angle(rotation.y, atan2(look.x, look.y), minf(1, dt * 14.))
 	elif dist > .002:
-		rotation.y = lerp_angle(rotation.y, atan2(motion.x, motion.y), minf(1, dt * 10.))
+		if kind=="Cart":
+			rotation.y=rotate_toward(rotation.y,atan2(motion.x,motion.y),dt*5.18)
+		else:
+			rotation.y = lerp_angle(rotation.y, atan2(motion.x, motion.y), minf(1, dt * 10.))
 	prev = pos
 	# Keep heading and cadence continuous off camera. Defer solving all
 	# joint transforms and sampling the contact plane until they can be seen.
