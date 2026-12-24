@@ -76,6 +76,36 @@ func pick(screen):
 				result=u
 	return result
 
+# A click on a mine's roof projects behind its exact ground cell. Use the
+# silhouette of the ore and timbers, respecting the camera's tilt and scale.
+func pick_mine(screen):
+	var closest=null
+	var score=INF
+	for mine in game.land.mines:
+		var base=stage.project(stage.surface.world(mine))
+		var delta=(screen-base)/stage.pixels
+		var height=.56*cos(stage.pitch)
+		var local=Vector2(delta.x/.84,(delta.y+height*.84)/(.39+height*.88))
+		var dist=local.length_squared()
+		if dist<=1. and dist<score:
+			closest=mine
+			score=dist
+	return closest
+
+# Minimap symbols belong to ground cells. A tall building pictured in the
+# field must not redirect an order to the wrong grid square on the map.
+func pick_map(pos):
+	var score=INF
+	var result=null
+	for u in game.actors.values():
+		if not known(u):continue
+		var r=DATA[u.kind].get("radius",0)
+		var d=((u.pos-pos).abs()-Vector2.ONE*r).max(Vector2.ZERO).length()
+		if d<score and d<=.881:
+			result=u
+			score=d
+	return result
+
 func add_effect(kind,p,q=Vector2.ZERO):
 	effects.append({kind=kind,p=p,q=q,age=0.0})
 
@@ -129,10 +159,13 @@ func _draw():
 		var r=fx.age/.81
 		var p=stage.project(stage.surface.world(fx.p,.035))
 		match fx.kind:
-			"order":
+			"order","attack","harvest","march":
+				var tint=SCARLET if fx.kind=="attack" else GOLD if fx.kind in ["march","harvest"] else MINT
+				if fx.kind in ["attack","march"]:
+					draw_arc(p,15+13*r,0,TAU,40,Color(tint,(1.-r)*.81),2.,true)
 				for j in 4:
 					var dir=Vector2.from_angle(PI*.25+j*PI*.5)
-					draw_line(p+dir*(9+23*r),p+dir*(17+24*r),Color(MINT,1-r),2.6,true)
+					draw_line(p+dir*(9+23*r),p+dir*(17+24*r),Color(tint,1-r),2.6,true)
 			"gold":
 				var pt=p-Vector2(17,49+r*39)
 				draw_string_outline(ThemeDB.fallback_font,pt,"+75",-1,-1,17,4,Color(INK,1.-r))

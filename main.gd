@@ -34,6 +34,7 @@ var camera = Vector2.ZERO
 var selected = []
 var groups = {}
 var hover = 0
+var ore=null
 var placing = ""
 var marching = false
 var drag = null
@@ -179,6 +180,7 @@ func start(saved=null):
 	marching = false
 	placing = ""
 	hover = 0
+	ore=null
 	speed = 1.0
 	accumulator = 0
 	last_alarm = -100
@@ -361,6 +363,7 @@ func _process(delta):
 	align_camera()
 	var unit = field.pick(get_global_mouse_position()) if over_field() else null
 	hover = unit.id if unit else 0
+	ore=field.pick_mine(get_global_mouse_position()) if over_field() and placing=="" else null
 	field.animate(step)
 	field.queue_redraw()
 
@@ -580,6 +583,11 @@ func select_at(e):
 	else:
 		var u = field.pick(e.position)
 		if u and u.side == 0:
+			if e.double_click and u.kind in Battle.Rules.UNITS:
+				selected=selected.filter(func(id):return game.actors.has(id) and game.actors[id].kind in Battle.Rules.UNITS)
+				for other in game.find(0,u.kind):
+					if VIEW.has_point(field.screen_pos(other)) and not selected.has(other.id):selected.append(other.id)
+				return
 			if (
 				game.DATA[u.kind].has("radius")
 				or (selection() and game.DATA[selection()[0].kind].has("radius"))
@@ -593,26 +601,44 @@ func select_at(e):
 				tab = "Train" if u.kind in ["Hall", "Stable", "Works"] else "Build"
 
 
-func issue(pos):
-	var p=Vector2i(pos.round())
-	var unit=field.pick(stage.project(stage.surface.world(pos)))
-	var units = selection()
+func issue(pos,screen=null,via_map=false):
+	var units=selection()
 	if units.is_empty():
 		say("Select your troops first")
 		return
+	pos=pos.clamp(Vector2.ZERO,Vector2(Land.SIZE)-Vector2.ONE)
+	if screen==null:screen=stage.project(stage.surface.world(pos))
+	var p=Vector2i(pos.round())
+	var unit=field.pick_map(pos) if via_map else field.pick(screen)
+	var mine=p if via_map else field.pick_mine(screen)
+	var mode="move"
+	var target=0
+	var mark=pos
 	if marching:
-		game.order(units, "march", p)
-	elif unit and unit.side == 1:
-		game.order(units, "attack", p, unit.id)
-	elif unit and unit.kind == "Cart" and unit.side == 0 and units.size() == 1 and units[0].id == unit.id:
-		game.order(units, "harvest")
-	elif game.land.mines.get(p, 0) > 0:
-		game.order(units, "harvest", p)
-	else:
-		game.order(units, "move", p)
-	sound.play("click", -17, 0.65)
-	field.add_effect("order", pos)
-	marching = false
+		mode="march"
+	elif unit and unit.side==1:
+		mode="attack"
+		target=unit.id
+		mark=unit.pos
+	elif mine!=null and game.land.mines.get(mine,0)>0:
+		mode="harvest"
+		p=mine
+		mark=Vector2(p)
+	elif unit and unit.kind=="Cart" and units.size()==1 and units.front().id==unit.id:
+		mode="harvest"
+		p=null
+	game.order(units,mode,p,target)
+	if units.size()==1:
+		var u=units.front()
+		if u.kind=="Castle":
+			say("Carts will head to this mine" if u.rally!=null else "New carts will find the nearest mine",2.)
+		elif u.kind in ["Hall","Works","Stable"]:say("Rally point set",1.44)
+		elif mode=="harvest" and u.kind=="Cart":say("Cart assigned",1.35)
+		elif u.kind=="Onager" and mode=="attack" and game.distance(u,unit)<game.DATA.Onager.minimum:
+			say("Too close for the onager    •    Back up beyond the red ring")
+	sound.play("click",-17,.65)
+	field.add_effect("order" if mode=="move" else mode,mark)
+	marching=false
 
 
 func map_pos(pos):
@@ -639,6 +665,10 @@ func _input(e):
 		return
 	if not e is InputEventMouseButton:
 		return
+	if e.button_index==MOUSE_BUTTON_LEFT and e.pressed and e.double_click and VIEW.has_point(e.position) and state=="battle" and not help and placing=="" and not marching:
+		drag=e.position
+		select_at(e)
+		return
 	if photo and e.button_index not in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:return
 	if e.button_index == MOUSE_BUTTON_LEFT:
 		if not e.pressed:
@@ -658,12 +688,12 @@ func _input(e):
 		return
 	if not photo and MAP.has_point(e.position):
 		if e.button_index == MOUSE_BUTTON_LEFT and marching:
-			issue(map_pos(e.position))
+			issue(map_pos(e.position),null,true)
 		elif e.button_index == MOUSE_BUTTON_LEFT:
 			camera = map_pos(e.position)
 			map_drag = true
 		elif e.button_index == MOUSE_BUTTON_RIGHT:
-			issue(map_pos(e.position))
+			issue(map_pos(e.position),null,true)
 		return
 	if not photo and not VIEW.has_point(e.position):
 		return
@@ -675,7 +705,7 @@ func _input(e):
 			camera+=pos-stage.pick_ground(e.position)
 			align_camera()
 		MOUSE_BUTTON_RIGHT:
-			issue(pos)
+			issue(pos,e.position)
 		MOUSE_BUTTON_LEFT:
 			if placing != "":
 				var p=Vector2i(pos.round())
@@ -688,6 +718,6 @@ func _input(e):
 				else:
 					say(error)
 			elif marching:
-				issue(pos)
+				issue(pos,e.position)
 			else:
 				drag = e.position

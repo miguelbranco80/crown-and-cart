@@ -300,10 +300,10 @@ func battle():
 		and g.DATA[ui.selection()[0].kind].has("radius")
 	):
 		message = "Repair    •    Restores 24 health per second for 6 gold per second."
-	elif ui.over_field() and g.land.mines.has(ui.cursor_cell()):
+	elif ui.over_field() and ui.ore!=null and ui.placing=="":
 		message = (
 			"Gold mine    •    %d gold remaining    •    Right-click with a cart to gather"
-			% g.land.mines[ui.cursor_cell()]
+			% g.land.mines[ui.ore]
 		)
 	label(36,706,message,15,WHITE)
 	if hovered != "":

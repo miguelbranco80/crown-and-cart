@@ -268,6 +268,7 @@ func order(units, mode, p = null, target = 0):
 				if t not in slots and land.free_tile(t):
 					slots.append(t)
 	for u in units:
+		if mode=="harvest" and p==null and u.kind!="Cart":continue
 		if DATA[u.kind].has("radius"):
 			if u.kind == "Castle":
 				u.rally = p if land.mines.get(p, 0) > 0 else null
