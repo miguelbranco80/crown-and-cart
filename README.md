@@ -2,6 +2,8 @@
 
 A single-player medieval real-time strategy game for Godot 4.7.2. Lead the blue castle in a standalone skirmish against a rival lord. Protect the carts that bring gold through your gates and destroy the red castle to win.
 
+[Download the game](https://github.com/miguelbranco80/crown-and-cart/releases/tag/v2.0.0) · [Watch a match](https://github.com/miguelbranco80/crown-and-cart/raw/refs/heads/downloads/Crown-and-Cart-X.mp4) · [Read the reconstructed prompt](PROMPT.md)
+
 ![A blue army at the middle bridge in Three Fords](docs/battle.png)
 
 ## Your first skirmish
@@ -78,6 +80,15 @@ The desktop game starts on **High** with an animated title, water reflections, s
 ![Mounted riders passing a ruined stone arch on The Long March](docs/charge.png)
 
 ## Development
+
+Crown & Cart was built with **Codex in Persistent mode**. [PROMPT.md](PROMPT.md) combines the original request and later feedback into one prompt you can try in a fresh workspace.
+
+For a source-only checkout, skip the separate branch containing the large release downloads.
+
+```sh
+git clone --single-branch --branch main https://github.com/miguelbranco80/crown-and-cart.git
+cd crown-and-cart
+```
 
 The custom GDScript simulation advances at 10 ticks per second. Godot handles the window, input, rendering, audio and platform exports.
 
