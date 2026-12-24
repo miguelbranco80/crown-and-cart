@@ -53,7 +53,7 @@ func site(u,at,hp,dt):
 			var d=fx.drift(width)
 			var p=stage.surface.world(u.pos+Vector2(d.x,d.z),.086)
 			fx.emit("puff",p,Vector3(.062,.21,0),.94,.8,Color(fx.DUST,.52))
-			if u.repairing:fx.emit("glint",p+U*.46,.232,.64,fx.SPARK)
+			if u.repairing:fx.emit("glint",p+U*.46,Vector3.ZERO,.232,.64,fx.SPARK)
 		if u.left>0:return
 	match u.kind:
 		"Works":
