@@ -33,6 +33,14 @@ func run():
 	root.add_child(app)
 	await process_frame
 	await process_frame
+	click(Vector2(1150,680))
+	assert(app.settings)
+	click(Vector2(1050,623))
+	assert(app.settings and app.state=="menu")
+	press(KEY_ESCAPE)
+	assert(not app.settings)
+	await process_frame
+	await process_frame
 	click(Vector2(1050, 623))
 	assert(app.state == "battle")
 	await process_frame
@@ -62,6 +70,9 @@ func run():
 	assert(app.selection()[0].mode == "march")
 	press(KEY_SPACE)
 	assert(app.state == "pause")
+	click(Vector2(1070,315))
+	assert(app.selection()[0].kind=="Pike" or app.selection()[0].kind=="Bow")
+	assert(app.hud.buttons.is_empty() and app.state=="pause")
 	var tick = app.game.tick
 	await process_frame
 	assert(app.game.tick == tick)
@@ -80,8 +91,9 @@ func run():
 	tick=app.game.tick
 	app._process(.23)
 	assert(app.frozen and app.game.tick==tick)
+	app.zoom=3.55
 	press(KEY_ESCAPE)
-	assert(not app.photo and app.hud.visible and not app.frozen)
+	assert(not app.photo and app.hud.visible and not app.frozen and app.zoom==2.42)
 	for i in [0,1,2]:
 		press(KEY_F3)
 		assert(app.quality==i)

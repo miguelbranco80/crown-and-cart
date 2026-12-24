@@ -105,6 +105,8 @@ func set_quality(value):
 
 
 func photo_mode(enabled):
+	if photo and not enabled:zoom=minf(zoom,2.42)
+	hud.buttons.clear()
 	photo=enabled
 	frozen=false
 	drag=null
@@ -296,6 +298,7 @@ func tick_game():
 				field.add_effect("gold", p)
 				sound.play("coin", -17)
 	if game.winner >= 0:
+		hud.buttons.clear()
 		state = "over"
 		if finale<=0.:photo_mode(false)
 		else:
@@ -378,6 +381,12 @@ func _process(delta):
 
 
 func action(key, batch = false):
+	# Hit regions are rebuilt when the new screen is drawn. Invalidate the old
+	# regions now so two mouse events in one frame cannot click through a menu.
+	if key in ["settings","pause","help","photo","Build","Train","start","load","accept"]:
+		hud.buttons.clear()
+		map_drag=false
+		drag=null
 	sound.play("click")
 	if key=="save":
 		save_feedback="Skirmish saved" if session.save(self) else "Save failed. Check disk space."
