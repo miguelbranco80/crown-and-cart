@@ -93,6 +93,18 @@ func castle(side):
 	block(0,.08,-.14,2.54,1.71,1.93,LIMESTONE,.67)
 	block(0,1.54,-.14,2.65,.116,2.04,IVORY)
 	block(0,1.73,-.14,2.72,.132,2.09,SLATE)
+	# Slender windows under the eaves of the two flanking walls. The rear
+	# windows and their banner break up the silhouette from the north.
+	for i in [-1,1]:
+		var before=shift(Vector3(0,0,-.14),i*PI*.5)
+		for x in [-.54,-.18,.18,.54]:
+			aperture(x,1.18,1.272,.145,.287,absf(x)>.36)
+		frame=before
+	var old=shift(Vector3(0,0,-.14),PI)
+	for x in [-.91,-.65,.65,.91]:
+		aperture(x,1.18,.97,.148,.29)
+	standard(0,1.51,1.04,.46,.92)
+	frame=old
 	cut(Vector3(0,1.87,-.14),.52,.327)
 	tent_roof(Vector3(0,1.87,-.14),2.92,2.31,.93,1.53,roof)
 	detail=STONE
@@ -105,6 +117,15 @@ func castle(side):
 		detail=STONE
 		block(x,2.4,.161,.164,.6,.162,IVORY)
 		tower(Vector3(x,2.49,-.96),.209,.84)
+	old=shift(Vector3(-.06,0,-.5),PI)
+	for x in [-.398,-.186,.186,.398]:
+		aperture(x,2.45,.675,.114,.32,absf(x)<.26)
+	frame=old
+	for i in [-1,1]:
+		old=shift(Vector3(-.06,0,-.5),i*PI*.5)
+		for x in [-.226,.052,.33]:
+			aperture(x,2.51,.751,.123,.269,x<.12)
+		frame=old
 	cut(Vector3(-.06,3.14,-.5),.673,.628)
 	tent_roof(Vector3(-.06,3.14,-.5),1.88,1.64,.98,.84,roof)
 	flags(.08,4.11,-.5,1.01)

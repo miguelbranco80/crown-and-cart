@@ -29,8 +29,10 @@ void fragment(){
 	if(local.y>build_to || obscures(ws)) discard;
 	vec3 c=COLOR.rgb;
 	vec3 n=abs(normalize(normal_ws));
-	vec2 p=local.xy+vec2(local.z,0.0);
-	if(n.y>0.68) p=local.xz;
+	// Follow the horizontal tangent on round towers as well as flat walls.
+	vec2 lateral=normalize(vec2(normal_ws.z,-normal_ws.x)+vec2(.00001));
+	vec2 p=vec2(dot(local.xz,lateral),local.y);
+	if(n.y>.86 || (n.y>.68 && UV.x<2.5)) p=local.xz;
 	float grit1=grit(p*2.1);
 	float grit2=grit(p*0.59);
 	float grain_mix=0.74*grit1+0.26*grit2;
@@ -51,10 +53,14 @@ void fragment(){
 		float v=grit(floor(uv)*0.074);
 		c*=0.70+0.34*v+0.31*grain_mix;
 		c*=mix(0.72,1.,mortar);
-		c+=0.066*smoothstep(0.86,1.,brick.y);
+		c+=0.051*smoothstep(0.86,1.,brick.y);
+		float lichen=(1.-smoothstep(.09,.69,local.y+.26*(grit2-.5)))*smoothstep(.36,.61,grain_mix);
+		c=mix(c,c*vec3(.51,.66,.48),lichen*.68);
+		float edge=(1.-smoothstep(.0,.05,brick.y))*mortar;
+		c*=1.-edge*.147;
 	} else if(UV.x>2.5 && UV.x<3.5){
 		// Overlapping roof shingles
-		vec2 uv=vec2(p.x*6.5,local.y*10.0);
+		vec2 uv=vec2(dot(local.xz,lateral)*6.5,local.y*10.0);
 		uv.x+=mod(floor(uv.y),2.0)*0.5;
 		float v=grit(floor(uv)*0.053);
 		c*=0.59+0.54*v+0.27*grit1;
@@ -73,6 +79,17 @@ void fragment(){
 		rough=.59;
 	} else {
 		c*=0.84+0.32*grain_mix;
+	}
+	if(season==1. && UV.x>1.5 && UV.x<3.5 && normal_ws.y>.1){
+		// Snow clings to the lee of pitched roofs and gathers on ledges.
+		vec2 plane=vec2(dot(ws.xz,lateral),ws.y);
+		float fine=grit(plane*2.29+ws.y*.16);
+		float drift=grit(plane*.071)+.18*grit(plane*.38);
+		float ledge=1.-smoothstep(.06,.28,fract(local.y*10.));
+		float amount=normal_ws.y*.62+drift*.55+.038*fine+.074*ledge+.041*normal_ws.z;
+		float depth=smoothstep(.673,.877,amount);
+		vec3 snow=mix(vec3(.61,.714,.773),vec3(.84,.92,.96),.42*fine+.43*drift);
+		c=mix(c,snow,depth*(UV.x>2.5?.92:.81));
 	}
 	ALBEDO=clear_view ? c : finish_color(c,ws.xz);
 	SPECULAR=spec;
