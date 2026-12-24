@@ -1,73 +1,112 @@
 # Crown & Cart
 
-A single-player, real-time medieval strategy game built with Godot 4.7.2 and a custom GDScript simulation. Each match is a fresh skirmish. Command the blue castle, intercept the red lord’s gold carts and bring down the rival keep.
+A single-player medieval real-time strategy game for Godot 4.7.2. Lead the blue castle in a standalone skirmish against a rival lord. Protect the carts that bring gold through your gates and destroy the red castle to win.
 
-![A fight over the middle bridge in Three Fords](docs/battle.png)
+![A blue army at the middle bridge in Three Fords](docs/battle.png)
 
-## Start playing
+## Your first skirmish
 
-Open `project.godot` in Godot 4.7.2 and press F5. Alternatively, run these commands in the project folder.
+Use a mouse and keyboard. Open the desktop executable, or open `project.godot` in Godot 4.7.2 and press F5. For a command-line start, run these commands in the project folder.
 
 ```sh
 godot --headless --import
 godot
 ```
 
-For a first match, choose **Three Fords** and **Squire**. Your first cart starts working immediately. Click **Hall** in the Build tab and place it on open ground near your castle. Use **Train** to buy a second cart and a few pikemen. Guard the route from the gold mine to your gate.
+1. Choose **Three Fords** and **Squire**, then **Begin Skirmish**. Your first cart sets off for a mine automatically.
+2. Place a **Hall** on open ground near your castle. Open **Train** and buy another cart. When the Hall opens, train a few pikemen to guard the mining road. Add archers behind them.
+3. Build a **Farm** as you approach the unit limit. A **Stable** gives you riders for raiding and unlocks the **Works**. Send rams up front to batter the gates. Onagers can lob stones over defenders from beyond tower range. Keep them behind your line as they cannot fire at close range.
+4. Press **F** to select your fighters. Use **Q** then click beyond a bridge to fight your way across. Right-click the red castle to concentrate your attack. Press **V** if the alarm sounds back home.
 
-A Stable unlocks the siege Works. Send rams against the enemy castle with pikemen to protect them and archers behind. Press **F** to select your fighters, then right-click the red castle on the minimap for a direct assault. To fight enemies along the way, press **Q** and click a destination instead.
+![A working settlement with windmills, horse carts, stables and siege works](docs/town.png)
 
-![A blue settlement with a stable, mill, towers and siege works](docs/town.png)
+## Choose a battlefield
 
-## The battlefield
-
-| Map | Tactical feature |
+| Map | What to watch |
 | --- | --- |
-| Three Fords | A wide central bridge and two narrow river crossings |
-| The Wolf's Pass | A central gap through the mountain ridge and two distant flank routes |
-| Ambermere | A lake divides the armies between northern and southern roads |
-| The Long March | Open plains with room for cavalry to bypass defenses |
+| Three Fords | The broad center bridge draws the armies together. Two narrow crossings let raiders slip past. |
+| The Wolf's Pass | A snow-covered ridge funnels troops into a central gap. Riders can circle either end. |
+| Ambermere | The lake separates the northern and southern mining roads. Scout both. |
+| The Long March | A ruined abbey overlooks open fields with room to turn a formation. |
+| Blackwood | Two winding roads lead around the trees. Look for carts on the far bend. |
+| King's Road | Five arches carry an aqueduct over the road. Guard the lanes between the piers. |
 
-**Squire** gives you more time to prepare. **Knight** sends riders to raid your mines. **Baron** has the fastest deployment, sends more raiders and repairs a damaged castle. The rival pays the same costs and uses the same build times, supply rules and mines as you.
+**Squire** gives you more time to build. **Knight** raids with cavalry and brings siege engines. **Baron** attacks sooner and more often. Your opponent pays for construction, repairs and troops from its own economy. You can cut off its income by intercepting carts.
 
-The enemy castle location is always known. Other enemy units and structures disappear outside friendly vision. Dark terrain is unexplored. Dim terrain has been scouted but is currently unwatched.
+The enemy castle is marked from the start. Other enemies disappear when they leave your scouts’ sight. Dark ground is unexplored. Dim ground has been scouted but is currently unwatched.
 
-## Economy and army
+## Economy and combat
 
-- Carts haul 75 gold per trip to a castle or depot. Each mine holds 4,500 gold. Carts seek another mine when one runs dry. With the castle selected, right-click a mine to assign future carts. Right-click open land to clear the assignment.
-- Halls train pikemen and archers. Pikemen counter riders, riders chase archers and carts, and rams resist arrows. Towers shoot automatically.
-- Build near a completed friendly building. Click a construction site to cancel for 80% back. Selling a finished structure returns up to half its price depending on remaining health. Repairs cost 3 gold per 12 health. Your castle cannot be sold.
-- The castle supports 12 units. Each farm adds 10 up to a maximum of 60. A unit in training reserves a spot. Each production building holds up to five orders. Select the building to cancel the last order for a refund.
+- A cart carries 75 gold per trip. Each mine starts with 4,500 gold. Carts seek another mine when one runs dry. Place a Depot to shorten the return trip. Right-click a mine with a cart selected to reassign it. With your castle selected, the same order assigns future carts.
+- Build near a finished friendly structure. Cancel a construction site for 80% back. Selling a finished structure returns up to half its price, depending on health. Repairs cost 3 gold per 12 health. The castle cannot be sold.
+- Your castle supports 12 units. Each farm adds 10, up to a total of 60. A unit in training reserves a spot. Each production building accepts five orders. Select it to cancel its last order for a refund or right-click to set a rally point.
+- Pikemen deal double damage to riders. Riders can run down archers and carts. Rams resist arrows. Onagers throw stones that hit an area after a short flight. A scattered formation gives the stones fewer targets.
+- **Space** opens the pause menu. Use **Save game** before leaving. One local slot stores the current battle, opponent, camera, scouted ground, orders, groups and selection. **Continue skirmish** resumes it from the title. Browser saves belong to the current browser profile and site. Clearing site data removes them.
 
-## Controls
+## Orders and camera
 
 | Input | Action |
 | --- | --- |
-| Left-click or drag | Select a building, unit or group |
-| Shift-click | Toggle a unit, repeat construction or queue up to five troops |
-| Right-click | Move, attack, gather at a mine or set a production rally point |
-| Right-click during placement | Cancel placement |
-| Q, then left-click | Attack-move |
-| X / F | Hold position / select all fighters |
-| Ctrl + 0–9 / 0–9 | Save / recall a control group |
-| WASD, arrows, middle drag | Pan |
-| Wheel / H | Zoom at the cursor / return to base |
+| Left-click or drag | Select a unit, structure or group |
+| Double-click a unit | Select the same troop type in view |
+| Shift-click | Change selection, repeat placement or train up to five troops |
+| Click a selected troop portrait / Shift-click | Keep only that type / remove it |
+| Right-click | Move, attack, gather, set a rally point or cancel placement |
+| Shift + right-click | Queue another stop on the route |
+| Right-drag on open ground | Preview the line and choose which way troops face |
+| T | Cycle ranks, spread and wedge, including during a drag |
+| Q then left-click / X | Attack-move / hold position |
+| Ctrl + 0–9 / number / double-tap | Store a group / recall it / center on it |
+| F / H / V | Select all fighters / home castle / last alarm |
+| WASD, arrow keys or middle drag | Pan |
+| Wheel | Zoom at the cursor |
+| Z and C / Page Up and Page Down | Rotate / tilt |
+| Alt + middle drag / R | Orbit / reset camera angles |
 | Minimap | Click or drag to pan, right-click to order |
-| Tab | Switch Build and Train |
-| Space / Esc | Pause or resume. Esc cancels a pending order first |
-| F1 / F11 | Field guide / desktop fullscreen |
-| Speed button | Cycle 1×, 1.5× and 2× |
+| Tab / speed button | Switch Build and Train / cycle 1×, 1.5× and 2× |
+| Space / Esc | Pause or resume. Esc first cancels a pending order |
+| F1 / F2 | Field guide / photo mode |
+| F3 / L | Cycle graphics quality / change battlefield lighting |
+| F5 / F9 / F11 | Desktop save / load / fullscreen |
 
-The pause screen offers sound, music, restart and return to menu. Leaving a match discards it.
+### See the battle from the road
+
+Press **F2** during play. **P** changes to a perspective lens and **Space** freezes the action. Use the wheel, **Z** and **C**, and **Page Down** to get close to the ground. Press **Esc** to return to command. Photo mode hides the interface and disables orders.
+
+The desktop game starts on **High** with an animated title, water reflections, soft light and antialiasing. The Web build starts on **Light** with a still title. Select **Audio & graphics** to change the preset, lighting, weather, music and effects. **Storm** brings snow to the mountain pass and rain elsewhere. Weather and light do not change the combat rules.
+
+![Mounted riders passing a ruined stone arch on The Long March](docs/charge.png)
 
 ## Development
 
-The fixed-step engine in `engine/match.gd` advances at 10 ticks per second. It owns actors, orders, construction, gold, combat, collision separation and the victory condition. `engine/land.gd` builds the maps and caches reverse flood fields. Formations share long routes before separating into individual slots. `engine/lord.gd` handles the opponent and `engine/rules.gd` contains the balance data.
+The custom GDScript simulation advances at 10 ticks per second. Godot handles the window, input, rendering, audio and platform exports.
 
-Godot handles the window, input, audio and rendering. `main.gd` bridges the simulation and player controls. `view/` contains the original drawn miniatures, terrain, visibility mask, interface and synthesized soundtrack. The bundled DejaVu font is distributed under [its license](fonts/LICENSE.txt).
+- `engine/match.gd` handles orders, production, combat, gold and victory. `engine/rules.gd` contains the costs and unit statistics.
+- `engine/land.gd` builds the maps and caches reverse flood fields for routing. `engine/formation.gd` assigns units to positions by role. `engine/lord.gd` controls the rival. `engine/archive.gd` validates saves.
+- `art/` builds the three-dimensional scenery, props, soldiers, horses and machinery. It also handles character poses, weather, water, lighting and destruction.
+- `main.gd` connects player input to the simulation. `view/` handles the interface, fog of war, player settings and audio.
 
-Run the headless tests with `./tests/run.sh`. They cover the four maps, formation traffic, resource hauling, construction and cancellation, input, enemy raids, and victories for both sides. Set `GODOT` to the path of your Godot executable if it is not on PATH.
+Run `./tests/run.sh` for the headless suite, including victory and defeat, AI raids, pathfinding, simulation saves, projectile timing, animation contacts and camera projection. Set `GODOT` to your Godot executable if it is outside PATH.
 
-Install the matching Godot export templates and run `./build.sh` for all platforms or `./build.sh Linux Web` for a subset. Outputs go to `build/`. The Web target is single-threaded and requires a WebGL 2 browser. Serve it over HTTP, for example with `python3 -m http.server 3000 --directory build/web`, then open http://localhost:3000. The Windows build is unsigned and the universal macOS build is ad hoc signed without notarization.
+With the matching Godot 4.7.2 export templates installed, run `./build.sh` for every platform or `./build.sh Linux Web` for a subset. Builds appear under `build/`. The Web target is single-threaded and needs WebGL 2. Serve it over HTTP with `python3 -m http.server 3000 --directory build/web` and open <http://localhost:3000>. The Windows build is unsigned. The universal macOS build is ad hoc signed and has no notarization.
 
-See [AGENTS.md](AGENTS.md) for the small-commit workflow.
+### Render assets and footage
+
+The project includes the portraits, title background and minimaps. After changing models or terrain, regenerate them with a graphics driver, then reimport.
+
+```sh
+godot --audio-driver Dummy --script tools/portraits.gd
+godot --audio-driver Dummy --script tools/poster.gd
+godot --audio-driver Dummy --script tools/survey.gd
+godot --headless --import
+```
+
+Capture a sequence of in-engine screenshots with `godot --script tools/showcase.gd -- --sample`. For a 24 fps movie, create `build/showcase/` first and run the following command.
+
+```sh
+godot --fixed-fps 24 --write-movie build/showcase/game.png --script tools/showcase.gd
+```
+
+The movie tool records frames and a WAV. It uses normal construction orders, then places armies for the battle shots and runs the game simulation. The separate `tools/charge.gd` follows five riders. `tools/delivery.gd` follows the first cart of a new match at normal game speed.
+
+See the [audio credits](audio/README.md), [Cinzel font license](fonts/CINZEL-LICENSE.txt), [Godot license](licenses/GODOT.txt), [third-party notices](licenses/THIRD-PARTY.txt) and [contribution rules](AGENTS.md).
