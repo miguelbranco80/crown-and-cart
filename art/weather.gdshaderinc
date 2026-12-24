@@ -36,9 +36,9 @@ bool obscures(vec3 world) {
 	vec3 r=world-focus;
 	vec2 xy=vec2(dot(r,screen_x),dot(r,screen_y))+.5;
 	vec2 guard=texture(clearance,xy).rg;
-	if(guard.y<.005) return false;
-	float gap=dot(r,towards)-(guard.x*255.-128.)*.25;
-	float density=guard.y*smoothstep(.59,1.27,gap);
+	if(guard.y<.081) return false;
+	float gap=dot(r,towards)-(guard.x*255./guard.y-128.)*.25;
+	float density=guard.y*smoothstep(.78,1.41,gap);
 	vec2 pixel=floor(xy*vec2(1280.,720.));
 	float n=fract(52.982*fract(dot(pixel,vec2(.06711,.00584))));
 	return n<density;

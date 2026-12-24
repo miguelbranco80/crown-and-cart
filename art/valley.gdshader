@@ -7,7 +7,8 @@ void vertex() {
 	normal_ws=MODEL_NORMAL_MATRIX*NORMAL;
 }
 void fragment(){
-	if(obscures(ws)) discard;
+	// Only raised cliffs can block a soldier. Leave roads and low ground intact.
+	if(ws.y>.6 && obscures(ws)) discard;
 	vec2 p=ws.xz;
 	float coarse=grit(p*0.008);
 	float patch=grit(p*0.050);

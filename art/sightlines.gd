@@ -52,7 +52,10 @@ func paint(center: Vector2i, r: int, z: int):
 			continue
 		var k = (x + y * SIZE.x) * 2
 		if bitmap[k + 1] < dot.z:
-			bitmap[k] = z
+			# Premultiply depth by coverage before bilinear sampling. Otherwise
+			# depth is interpolated with zero around each spot, opening tiny holes
+			# through unobstructed roads and bridges.
+			bitmap[k] = roundi(z * dot.z / 255.)
 			bitmap[k + 1] = dot.z
 
 

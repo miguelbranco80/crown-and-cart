@@ -27,6 +27,11 @@ func test():
 	assert(node.visible and lines.redraws > repaints)
 	var p = Vector2i((a.stage.project(node.position + Vector3.UP * .69) * .2).round())
 	assert(lines.image().get_pixelv(p).g > .99)
+	# A faint edge still decodes to the unit depth, not the back plane.
+	lines.bitmap = lines.empty.duplicate()
+	lines.paint(Vector2i(44,36),12,138)
+	var edge = lines.image().get_pixel(53,36)
+	assert(edge.g > .1 and edge.g < .9 and absf(edge.r / edge.g * 255. - 138.) < 1.8)
 	a.photo_mode(true)
 	a.field.animate(0.)
 	assert(not lines.active)
