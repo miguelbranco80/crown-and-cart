@@ -5,6 +5,8 @@ uniform sampler2D sprig:filter_linear_mipmap_anisotropic,repeat_disable;
 uniform sampler2D needles:filter_linear_mipmap_anisotropic,repeat_disable;
 uniform sampler2D wear:repeat_disable,filter_linear;
 uniform bool clear_view=false;
+uniform sampler2D passage:repeat_disable,filter_linear;
+uniform bool displace=false;
 void vertex(){
 	local=VERTEX;
 	normal_ws=MODEL_NORMAL_MATRIX*NORMAL;
@@ -13,7 +15,18 @@ void vertex(){
 		float trim=textureLod(wear,(MODEL_MATRIX[3].xz+0.5)/vec2(60.,40.),0.).g;
 		VERTEX.y-=smoothstep(.36,.67,trim)*1.37;
 	}
-	if(UV.x>5.5){
+	if(UV.x>13.5 || (UV.x>5.5 && UV.x<6.5 && UV.y<.3)){
+		float height=UV.x>13.5 ? UV.y : clamp(local.y*4.4,0.,1.);
+		float breeze=sin(ws.z*1.68+ws.x*.649-seconds*3.);
+		float front=sin(-ws.x*1.74+ws.z*.417+seconds*4.);
+		float sway=.049*breeze+.03*front+.046;
+		float crush=displace ? textureLod(passage,(ws.xz+.5)/vec2(60.,40.),0.).r : .0;
+		// Displace in world space to keep all stalks in one moving front,
+		// even though every tuft is instanced at a different yaw.
+		vec3 shift=vec3(sway+.166*crush,-crush*.29,.025*front)*height*height;
+		VERTEX+=transpose(mat3(MODEL_MATRIX))*shift;
+		NORMAL=normalize(NORMAL+shift);
+	} else if(UV.x>5.5){
 		float a=UV.x<7.? UV.y : .95-.23*UV.y;
 		float gust=sin(seconds*1.83+ws.x+ws.z)*0.048+0.019*sin(seconds*3.83+ws.y*2.);
 		VERTEX.x+=a*gust;
@@ -26,7 +39,11 @@ void fragment(){
 	if(obscures(ws)) discard;
 	vec3 col=COLOR.rgb;
 	float hull=grit(local.xy*.47+local.zx*.61);
-	if (UV.x>7.5){
+	if(UV.x>13.5) {
+		float front=sin(ws.z*1.68+ws.x*.649-seconds*3.);
+		col*=.82+.17*UV.y+.092*front+.085*(hull-.5);
+		NORMAL=normalize(mat3(VIEW_MATRIX)*(vec3(0.,1.,0.)+.222*normal_ws));
+	} else if (UV.x>7.5){
 		vec4 branches;
 		if(UV.x<10.0) branches=texture(sprig,vec2(UV.x-8.,UV.y));
 		else branches=texture(needles,vec2(UV.x-12.,UV.y));

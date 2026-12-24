@@ -20,6 +20,7 @@ var fire
 var atmosphere
 var tracks
 var contacts
+var wake
 var ore
 var leaffall
 var gulls
@@ -71,6 +72,7 @@ func reset(world):
 	batches=[mist,glow,fire,shafts,shards,stones,ore]
 	tracks=preload("res://art/tracks.gd").new(self)
 	contacts=preload("res://art/contact.gd").new(self)
+	wake=preload("res://art/wake.gd").new(stage) if stage.mats.has("leaves") else null
 	gulls=preload("res://art/flight.gd").new(self) if stage.surface.land.index in [0,2] else null
 	leaffall=preload("res://art/leaffall.gd").new(self) if stage.surface.land.index==2 else null
 	atmosphere=preload("res://art/atmosphere.gd").new(self)
@@ -278,6 +280,7 @@ func update(field,dt):
 	if field:
 		tracks.update(field)
 		contacts.update(field)
+		if wake:wake.update(field,dt)
 		if leaffall:leaffall.update(field)
 		if gulls:gulls.update(field)
 		atmosphere.draw(field,dt)

@@ -125,6 +125,7 @@ func paint(stage):
 			put("flowers",p,rng.randf_range(.62,1.03))
 		elif patch>-.1 or c<.31:
 			put("grass",p,rng.randf_range(.47,1.137))
+	if season==3:cropland()
 	wear_texture=ImageTexture.create_from_image(permanent)
 	stage.mats.earth.set_shader_parameter("wear",wear_texture)
 	var botanical=Trees.material(stage.grain,stage.mats.model.get_shader_parameter("vision"))
@@ -143,7 +144,7 @@ func paint(stage):
 			var draw=MultiMeshInstance3D.new()
 			draw.multimesh=batch
 			draw.material_override=botanical
-			if name in ["flowers","grass","reeds","pebble","shrub","briar"]:draw.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if name in ["flowers","grass","reeds","pebble","shrub","briar","corn","oats","poppy"]:draw.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			stage.fixed.add_child(draw)
 	groups.clear()
 
@@ -161,3 +162,28 @@ func tree(pos):
 		crowns.append(surface.world(p,scale*1.91))
 	put(tree_kind,p,scale,-.039,2.76)
 	if rng.randf()<.6:put("briar",p+Vector2(.34,.41),.87,-.04,.81)
+
+func cropland():
+	var grain=preload("res://art/corn.gd")
+	for name in ["corn","oats","poppy"]:
+		var kit=grain.new(516+library.size())
+		if name=="poppy":kit.poppies()
+		else:kit.tuft(name=="corn")
+		library[name]=kit.mesh()
+	var wind=FastNoiseLite.new()
+	wind.seed=1653
+	wind.frequency=.191
+	wind.fractal_octaves=2
+	for j in 14000:
+		var p=Vector2(rng.randf()*60.,rng.randf()*40.)
+		var tile=Vector2i(p.round())
+		if surface.land.terrain.has(tile) or surface.land.mines.has(tile):continue
+		if surface.sample(p,surface.paths)>.126:continue
+		var shade=wind.get_noise_2d(p.x,p.y*.72)
+		var swath=.48*cos(p.y*1.27+p.x*.41)+.56*shade
+		var patch=smoothstep(.016,.491,shade+swath*.325)
+		if patch<.28:continue
+		var scale=rng.randf_range(.57,1.16)*(.39+patch*.67)
+		var scatter=rng.randf()
+		var style="corn" if scatter>.19 else "oats" if scatter>.04 else "poppy"
+		put(style,p,scale)
