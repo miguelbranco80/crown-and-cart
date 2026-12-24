@@ -63,6 +63,9 @@ func refresh(field):
 				if u.kind=="Onager" and ui.selected.has(u.id) and (ui.selected.size()==1 or ui.hover==u.id):
 					mark(rings,p,d.reach,GOLD,1.83,true)
 					mark(rings,p,d.minimum,Color("ff936ed4"),1.68,true)
+		if ui.deployment!=null:
+			for cell in ui.deployment.layout.slots.values():
+				mark(rings,Vector2(cell),.301,FRIEND,2.38)
 		if ui.placing!="" and ui.over_field():
 			placement(field,ui.cursor_cell())
 	rings.end()

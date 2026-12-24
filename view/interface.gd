@@ -256,8 +256,10 @@ func info():
 			button(1020,599,240,35,"Gather gold","harvest")
 			button(1020,646,240,35,"Stop   X","hold")
 			return
-	button(1020, 599, 240, 35, "Attack-move   Q", "march", ui.marching)
-	button(1020, 646, 240, 35, "Hold position   X", "hold")
+		for i in g.Formation.NAMES.size():
+			button(1020+i*82,592,76,31,g.Formation.NAMES[i],"shape"+str(i),ui.formation==i)
+	button(1020, 633 if army.size()>1 else 599, 240, 33, "Attack-move   Q", "march", ui.marching)
+	button(1020, 674 if army.size()>1 else 646, 240, 33, "Hold position   X", "hold")
 
 
 func battle():
@@ -301,6 +303,8 @@ func battle():
 	rhombus(19,700,5.,TRIM)
 	rhombus(19,700,2.4,LIGHT)
 	var message = "Drag to select    •    Right-click to order    •    WASD to pan    •    Wheel to zoom"
+	if ui.selected.size()>1:
+		message="Right-drag to face your troops    •    T cycles formations    •    Shift queues orders"
 	if ui.notice_time > 0:
 		message = ui.notice
 	if ui.marching:
@@ -333,6 +337,8 @@ func battle():
 		if b[1].begins_with("filter_") and b[0].has_point(mouse):
 			message=b[1].trim_prefix("filter_")+"    •    Click to select only this type    •    Shift-click to remove it"
 			break
+	if ui.deployment!=null:
+		message=g.Formation.NAMES[ui.formation]+"    •    Drag to set facing    •    T to change formation    •    Release to move    •    Esc cancels"
 	label(36,706,message,15,WHITE)
 	if hovered != "":
 		var d = g.DATA[hovered]
@@ -380,14 +386,15 @@ func guide():
 		["Give orders", "Q then click to attack-move. X holds ground. F selects all fighters."],
 		["Groups", "Ctrl + 0–9 saves a group. Tap to recall. Tap twice to center on it."],
 		["Waypoints","Shift + right-click queues a route. Double-click to select the same type."],
+		["Formation", "T switches ranks, spread and wedge. Right-drag to choose a facing."],
 		["Time and saves", "Space pauses for save and load. Desktop shortcuts are F5 and F9."],
 		["Rotate and tilt","Z and C rotate. Alt + middle drag changes the angle. R resets the view."],
 		["Photo mode","F2 hides the controls. Space freezes the action. Esc returns to play."],
 		["Display","L changes lighting. F3 cycles quality. F11 toggles desktop fullscreen."]
 	]
 	for i in tips.size():
-		label(222, 178 + i * 31, tips[i][0], 16, MINT)
-		label(410, 178 + i * 31, tips[i][1], 15, WHITE)
+		label(222, 174 + i * 29, tips[i][0], 16, MINT)
+		label(410, 174 + i * 29, tips[i][1], 15, WHITE)
 	button(527, 605, 226, 44, "Back", "help", false, true)
 
 

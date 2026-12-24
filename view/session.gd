@@ -35,7 +35,7 @@ func save(app):
 	data.view={
 		camera=app.camera,zoom=app.zoom,yaw=app.stage.yaw,pitch=app.stage.pitch,
 		explored=app.field.explored.keys(),selected=app.selected.duplicate(),
-		groups=app.groups.duplicate(true),speed=app.speed,tab=app.tab
+		groups=app.groups.duplicate(true),speed=app.speed,tab=app.tab,formation=app.formation
 	}
 	if not Archive.write(data,slot):return false
 	stored=data
@@ -49,6 +49,7 @@ func restore(app,save_data):
 	if Archive.number(opts.get("zoom")):app.zoom=clampf(opts.zoom,.55,2.42)
 	if Archive.number(opts.get("yaw")):app.stage.yaw=wrapf(opts.yaw,-PI,PI)
 	if Archive.number(opts.get("pitch")):app.stage.pitch=clampf(opts.pitch,.49,1.1)
+	if opts.get("formation") is int and opts.formation in [0,1,2]:app.formation=opts.formation
 	if opts.get("speed") in [1.,1.5,2.]:app.speed=opts.speed
 	if opts.get("tab") in ["Build","Train"]:app.tab=opts.tab
 	if opts.get("explored") is Array:

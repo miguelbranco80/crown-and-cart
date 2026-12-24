@@ -185,9 +185,24 @@ func draw_waypoints():
 		draw_string(ThemeDB.fallback_font,q+Vector2(-9,4),str(i),HORIZONTAL_ALIGNMENT_CENTER,18,11,GOLD)
 		p=q
 
+func draw_ranks(layout):
+	var p=Vector2(layout.center)
+	var a=stage.project(stage.surface.world(p))
+	var b=stage.project(stage.surface.world(p)+Vector3(layout.facing.x,0,layout.facing.y))
+	var front=a.direction_to(b)
+	var side=front.orthogonal()
+	var size=clampf(stage.pixels*.106,4.,11.)
+	for cell in layout.slots.values():
+		var center=stage.project(stage.surface.world(Vector2(cell),.045))
+		var arrow=PackedVector2Array([center+(side-front*.54)*size,center+front*size*.61,center-(side+front*.54)*size])
+		draw_polyline(arrow,INK,4.36,true)
+		draw_polyline(arrow,MINT,2.1,true)
+
+
 func _draw():
 	if not game:return
 	draw_waypoints()
+	if ui.deployment!=null:draw_ranks(ui.deployment.layout)
 	for u in game.actors.values():
 		if known(u):outline(u)
 	for fx in effects:

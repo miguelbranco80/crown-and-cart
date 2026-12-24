@@ -40,6 +40,8 @@ var hover = 0
 var ore=null
 var placing = ""
 var marching = false
+var formation=0
+var deployment=null
 var drag = null
 var map_drag = false
 var notice = ""
@@ -107,6 +109,7 @@ func set_quality(value):
 func photo_mode(enabled):
 	if photo and not enabled:zoom=minf(zoom,2.42)
 	hud.buttons.clear()
+	deployment=null
 	photo=enabled
 	frozen=false
 	drag=null
@@ -179,6 +182,7 @@ func start(saved=null):
 	zoom = 1.0
 	center_base()
 	selected = [game.castles[0].id]
+	formation=0
 	groups.clear()
 	last_group=-1
 	distress=null
@@ -296,6 +300,9 @@ func tick_game():
 			if u.kind=="Castle":
 				focus_fall(u)
 			selected.erase(u.id)
+			if deployment!=null and deployment.layout.slots.has(u.id):
+				deployment.layout.slots.erase(u.id)
+				if deployment.layout.slots.is_empty():deployment=null
 			if field.known(u):
 				stage.company.retire(u)
 				if VIEW.has_point(stage.project(stage.surface.world(p))):
@@ -399,6 +406,12 @@ func _process(delta):
 func action(key, batch = false):
 	# Hit regions are rebuilt when the new screen is drawn. Invalidate the old
 	# regions now so two mouse events in one frame cannot click through a menu.
+	if key.begins_with("shape"):
+		formation=int(key[-1])
+		if deployment!=null:face_troops(deployment.cursor)
+		else:say(Battle.Formation.NAMES[formation]+"    •    Hold the right mouse button and drag to set facing",3.5)
+		return
+	deployment=null
 	if key in ["settings","pause","help","photo","Build","Train","start","load","accept"]:
 		hud.buttons.clear()
 		map_drag=false
@@ -532,6 +545,12 @@ func action(key, batch = false):
 
 
 func key_input(e):
+	if deployment!=null:
+		if e.keycode==KEY_ESCAPE:
+			deployment=null
+			return
+		if e.keycode not in [KEY_T,KEY_SHIFT,KEY_CTRL,KEY_ALT]:
+			deployment=null
 	if confirm!="":
 		if e.keycode==KEY_ESCAPE:action("dismiss")
 		elif e.keycode==KEY_ENTER:action("accept")
@@ -594,6 +613,8 @@ func key_input(e):
 					align_camera()
 				else:
 					say("No attack reported yet",1.52)
+			KEY_T:
+				action("shape"+str((formation+1)%Battle.Formation.NAMES.size()))
 			KEY_Q:
 				action("march")
 			KEY_X:
@@ -656,7 +677,28 @@ func select_at(e):
 				tab = "Train" if u.kind in ["Hall", "Stable", "Works"] else "Build"
 
 
-func issue(pos,screen=null,via_map=false,append=false):
+# Right-drag only defers group movement. Minimap orders, rally points,
+# explicit attacks, and dispatching carts still act on the initial press.
+func begin_deployment(pos,e):
+	if selected.size()<2 or field.pick_mine(e.position)!=null:return false
+	var target=field.pick(e.position)
+	if target and target.side==1:return false
+	deployment={pos=pos,anchor=e.position,append=e.shift_pressed}
+	face_troops(e.position)
+	return deployment!=null
+
+
+func face_troops(cursor):
+	deployment.cursor=cursor
+	var delta=cursor-deployment.anchor
+	var facing=stage.plane_delta(delta) if delta.length()>14 else Vector2.ZERO
+	var tile=Vector2i(deployment.pos.round())
+	var plan=game.arrangement(selection(),"move",tile,formation,facing,deployment.append)
+	if plan.is_empty():deployment=null
+	else:deployment.layout=plan
+
+
+func issue(pos,screen=null,via_map=false,append=false,layout={}):
 	var units=selection()
 	if units.is_empty():
 		say("Select your troops first")
@@ -669,7 +711,9 @@ func issue(pos,screen=null,via_map=false,append=false):
 	var mode="move"
 	var target=0
 	var mark=pos
-	if marching:
+	if not layout.is_empty():
+		mark=Vector2(layout.center)
+	elif marching:
 		mode="march"
 	elif unit and unit.side==1:
 		mode="attack"
@@ -682,7 +726,9 @@ func issue(pos,screen=null,via_map=false,append=false):
 	elif unit and unit.kind=="Cart" and units.size()==1 and units.front().id==unit.id:
 		mode="harvest"
 		p=null
-	var accepted=game.order(units,mode,p,target,append)
+	if layout.is_empty() and mode in ["move","march"]:
+		layout=game.arrangement(units,mode,p,formation,Vector2.ZERO,append)
+	var accepted=game.order(units,mode,p,target,append,layout)
 	if not accepted:say("Route full    •    Up to %d queued orders" % Battle.MAX_ORDERS)
 	elif append and units.any(func(u):return not u.orders.is_empty()):
 		say("Order queued    •    Shift + right-click for another waypoint",1.58)
@@ -713,7 +759,9 @@ func _input(e):
 		key_input(e)
 		return
 	if e is InputEventMouseMotion and state == "battle" and not help:
-		if map_drag:
+		if deployment!=null:
+			face_troops(e.position)
+		elif map_drag:
 			camera = map_pos(e.position)
 		elif e.button_mask & MOUSE_BUTTON_MASK_MIDDLE and e.alt_pressed:
 			stage.yaw-=e.relative.x*.008
@@ -722,6 +770,14 @@ func _input(e):
 			camera-=stage.plane_delta(e.relative)
 		return
 	if not e is InputEventMouseButton:
+		return
+	if deployment!=null:
+		if e.button_index==MOUSE_BUTTON_LEFT and e.pressed:
+			deployment=null
+		elif e.button_index==MOUSE_BUTTON_RIGHT and not e.pressed:
+			var order=deployment
+			deployment=null
+			issue(order.pos,order.anchor,false,order.append,order.layout)
 		return
 	if not photo and e.button_index==MOUSE_BUTTON_LEFT and e.pressed and e.double_click and VIEW.has_point(e.position) and state=="battle" and not help and placing=="" and not marching:
 		drag=e.position
@@ -763,7 +819,7 @@ func _input(e):
 			camera+=pos-stage.pick_ground(e.position)
 			align_camera()
 		MOUSE_BUTTON_RIGHT:
-			issue(pos,e.position,false,e.shift_pressed)
+			if not begin_deployment(pos,e):issue(pos,e.position,false,e.shift_pressed)
 		MOUSE_BUTTON_LEFT:
 			if placing != "":
 				var p=Vector2i(pos.round())
