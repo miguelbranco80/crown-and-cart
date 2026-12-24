@@ -46,6 +46,8 @@ func title():
 	draw_string(roman,origin,name,align,810,68,Color("ffecb4"))
 
 func menu():
+	if ui.light_menu:
+		draw_texture_rect(preload("res://art/valley.webp"),Rect2(0,0,1280,720),false)
 	title()
 	panel(811,-5,475,730)
 	border(819,9,451,702,Color("715632"))

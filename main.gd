@@ -42,7 +42,8 @@ var last_alarm = -100
 var photo=false
 var frozen=false
 const QUALITY=["Light","Balanced","High"]
-var quality=1 if OS.has_feature("web") else 2
+var light_menu=OS.has_feature("web") or "--poster" in OS.get_cmdline_user_args()
+var quality=0 if OS.has_feature("web") else 2
 
 
 func _notification(what):
@@ -61,7 +62,7 @@ func _ready():
 	add_child(stage)
 	stage.hide()
 	add_child(cover)
-	cover.create(stage)
+	if not light_menu:cover.create(stage)
 	finish.size=Vector2(1280,720)
 	finish.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	glaze.shader=preload("res://art/finish.gdshader")
@@ -79,10 +80,11 @@ func _ready():
 func set_quality(value):
 	quality=value
 	glaze.set_shader_parameter("bloom",quality==2)
-	finish.visible=quality>0 or state=="menu"
+	finish.visible=not light_menu if state=="menu" else quality>0
 	var viewport=get_viewport()
 	viewport.msaa_3d=Viewport.MSAA_2X if quality==2 else Viewport.MSAA_DISABLED
-	viewport.scaling_3d_scale=[.74,1.,1.][quality]
+	viewport.scaling_3d_scale=[.74,.90,1.][quality]
+	stage.sun.shadow_enabled=quality>0
 	RenderingServer.directional_shadow_atlas_set_size([1024,2048,4096][quality],quality<2)
 
 
@@ -219,7 +221,7 @@ func tick_game():
 
 func _process(delta):
 	sound.paused=state=="pause" or help or frozen or settings
-	if state=="menu":cover.advance(delta)
+	if state=="menu" and not light_menu:cover.advance(delta)
 	hud.clock += delta
 	hud.queue_redraw()
 	if state == "over":
@@ -291,9 +293,9 @@ func action(key, batch = false):
 		field.hide()
 		stage.hide()
 		cover.show()
-		cover.camera.current=true
+		if not light_menu:cover.camera.current=true
 		glaze.set_shader_parameter("cover",true)
-		finish.show()
+		finish.visible=not light_menu
 	elif key == "pause":
 		state = "pause" if state == "battle" else "battle"
 		drag = null
