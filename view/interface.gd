@@ -93,7 +93,7 @@ func _draw():
 		return
 	if ui.state == "menu":
 		menu()
-	else:
+	elif ui.state!="over":
 		battle()
 	if ui.confirm!="":
 		confirmation()
@@ -367,7 +367,26 @@ func results():
 	var paused = ui.state == "pause"
 	box(0, 0, 1280, 720, Color("07141dcc"))
 	panel(395,76,490,574)
-	emblem(640,161,1.72)
+	if paused:
+		emblem(640,161,1.72)
+	else:
+		var victory=ui.game.winner==0
+		var ink=GOLD if victory else RED
+		var p=Vector2(640,147)
+		for k in [-1.,1.]:
+			for i in 11:
+				var a=k*(.244+i*.162)
+				var q=p+Vector2(sin(a)*74.,cos(a)*53.)
+				var n=Vector2(sin(a)*k,cos(a)*.9)
+				var leaf=Vector2(n.y,-n.x)
+				var stem=Vector2(n.x*k,n.y)
+				leaf.x*=k
+				var vein=q+leaf*16.+stem*12.
+				draw_colored_polygon(PackedVector2Array([q,q+leaf*7.+stem*12.,vein,q+leaf*14.+stem*6.]),ink)
+				segment(q,vein,OXIDE,1.)
+		if victory:emblem(640,141,1.51)
+		else:portrait("Castle",Rect2(601,100,78,78))
+
 	label(
 		395,
 		260,
@@ -377,17 +396,11 @@ func results():
 		true,
 		490
 	)
-	label(395, 302, "%s   •   %s" % [Land.TITLES[ui.map_id], DIFFICULTIES[ui.level]], 17, FAINT, false, 490)
-	label(
-		395,
-		344,
-		"%d gold hauled    •    %d foes defeated" % [ui.game.income[0], ui.game.kills[0]],
-		17,
-		GOLD,
-		false,
-		490
-	)
+	var g=ui.game
+	var stamp="%02d:%02d"%[g.tick/600,(g.tick/10)%60]
+	label(395,295,"%s   •   %s   •   %s" % [Land.TITLES[ui.map_id], DIFFICULTIES[ui.level],stamp],16,FAINT,false,490)
 	if paused:
+		label(395,338,"%d gold hauled    •    %d foes defeated" % [g.income[0],g.kills[0]],17,GOLD,false,490)
 		button(455,367,370,44,"Resume","pause",false,true)
 		button(455,427,175,38,"Save game","save")
 		if ui.session.stored:
@@ -399,6 +412,15 @@ func results():
 		button(455,515,175,41,"Restart","start")
 		button(650,515,175,41,"Skirmish menu","menu")
 	else:
+		rule(451,315,378,true)
+		for i in 2:
+			var left=583+i*132
+			label(left,343,"You" if i==0 else "Rival",16,BLUE if i==0 else RED,true,116)
+			label(left,378,g.income[i],16,WHITE,false,116)
+			label(left,409,g.kills[i],16,WHITE,false,116)
+		label(452,378,"Gold hauled",15,FAINT)
+		label(452,409,"Foes defeated",15,FAINT)
+		rule(451,427,378)
 		button(455,448,370,45,"Rematch","start",false,true)
 		button(455,514,370,44,"Skirmish menu","menu")
 	button(455,579,175,36,"Audio & graphics","settings")

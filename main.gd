@@ -17,6 +17,8 @@ var settings=false
 var session=preload("res://view/session.gd").new()
 var confirm=""
 var save_feedback=""
+var finale=0.0
+var ruins=Vector2.ZERO
 var cover=preload("res://art/cover.gd").new()
 var finish=ColorRect.new()
 var glaze=ShaderMaterial.new()
@@ -141,6 +143,7 @@ func prepare(saved=null):
 
 func start(saved=null):
 	state = "battle"
+	finale=0.
 	sound.urgency=0.
 	photo_mode(false)
 	if saved:
@@ -264,6 +267,8 @@ func tick_game():
 				sound.play("alarm", -11)
 				say("Your " + e[2].kind + " is under attack!")
 		elif e[0] == "lost":
+			if u.kind=="Castle":
+				focus_fall(u)
 			selected.erase(u.id)
 			if field.known(u):
 				stage.company.retire(u)
@@ -281,10 +286,46 @@ func tick_game():
 				sound.play("coin", -17)
 	if game.winner >= 0:
 		state = "over"
-		photo_mode(false)
+		if finale<=0.:photo_mode(false)
+		else:
+			# Retire the last actor and align the survivors before effects run.
+			field.blend=1.
+			field.animate(0.)
 		sound.urgency=0.
 		sound.play("alarm",-6.,1.22 if game.winner==0 else .74)
 		drag = null
+
+
+func focus_fall(castle):
+	finale=2.66
+	hud.buttons.clear()
+	photo_mode(true)
+	# Show the breached gate whether the player is fighting or at home.
+	ruins=castle.pos
+	camera=ruins-stage.down*1.57
+	zoom=1.23
+	stage.pitch=.59
+	align_camera()
+	var keep=stage.company.actors.get(castle.id)
+	if keep:keep.visible=true
+
+func watch_fall(dt):
+	finale=maxf(.0,finale-dt)
+	var t=1.-finale/2.66
+	var eased=smoothstep(0.,1.,t)
+	stage.yaw+=dt*.116
+	stage.pitch=.59+.187*eased
+	zoom=1.23-.192*eased
+	camera=ruins-stage.down*lerpf(1.57,.32,eased)
+	align_camera()
+	field.clock+=dt
+	stage.time(field.clock)
+	stage.effects.update(null,dt)
+	if finale<=0.:
+		hud.show()
+		hud.queue_redraw()
+		photo=false
+		field.hide()
 
 
 func _process(delta):
@@ -293,7 +334,7 @@ func _process(delta):
 	hud.clock += delta
 	hud.queue_redraw()
 	if state == "over":
-		stage.effects.update(field,delta)
+		if finale>0.:watch_fall(minf(delta,.19))
 		return
 	if state != "battle" or help:
 		return
@@ -307,6 +348,7 @@ func _process(delta):
 	while accumulator >= Battle.DT and state == "battle":
 		accumulator -= Battle.DT
 		tick_game()
+	if state=="over":return
 	field.blend = accumulator / Battle.DT
 	var pan = Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
 	pan += Vector2(
@@ -579,6 +621,10 @@ func map_pos(pos):
 
 func _input(e):
 	if state=="loading":return
+	if finale>0.:
+		if e is InputEventKey and e.pressed and e.keycode in [KEY_ESCAPE,KEY_SPACE,KEY_ENTER]:
+			finale=.001
+		return
 	if e is InputEventKey and e.pressed and not e.echo:
 		key_input(e)
 		return
