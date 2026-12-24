@@ -49,6 +49,10 @@ func menu():
 	if ui.light_menu:
 		draw_texture_rect(preload("res://art/valley.webp"),Rect2(0,0,1280,720),false)
 	title()
+	if ui.session.stored:
+		panel(189,575,432,119)
+		label(189,612,"Saved game    •    "+ui.session.caption(),16,GOLD,false,432)
+		button(215,631,380,41,"Continue skirmish","load")
 	panel(811,-5,475,730)
 	border(819,9,451,702,Color("715632"))
 	corners(820,10,449,699,30)
@@ -91,7 +95,9 @@ func _draw():
 		menu()
 	else:
 		battle()
-	if ui.settings:
+	if ui.confirm!="":
+		confirmation()
+	elif ui.settings:
 		preferences()
 	elif ui.help:
 		guide()
@@ -382,9 +388,19 @@ func results():
 		490
 	)
 	if paused:
-		button(455, 378, 370, 48, "Resume", "pause", false, true)
-	button(455, 448, 370, 45, "Restart" if paused else "Rematch", "start", false, not paused)
-	button(455, 514, 370, 44, "Skirmish menu", "menu")
+		button(455,367,370,44,"Resume","pause",false,true)
+		button(455,427,175,38,"Save game","save")
+		if ui.session.stored:
+			button(650,427,175,38,"Load game","load")
+		else:
+			label(650,452,"No saved game",14,FAINT,false,175)
+		var feedback=ui.save_feedback if ui.save_feedback else ui.session.caption() if ui.session.stored else "One save slot on this device"
+		label(395,493,feedback,14,GOLD if ui.save_feedback else FAINT,false,490)
+		button(455,515,175,41,"Restart","start")
+		button(650,515,175,41,"Skirmish menu","menu")
+	else:
+		button(455,448,370,45,"Rematch","start",false,true)
+		button(455,514,370,44,"Skirmish menu","menu")
 	button(455,579,175,36,"Audio & graphics","settings")
 	if paused:button(650,579,175,36,"Photo mode   F2","photo")
 	else:button(650,579,175,36,"Field guide","help")
@@ -404,3 +420,16 @@ func preferences():
 	label(374,458,"F3 changes quality during a skirmish.",15,FAINT,false,532)
 	button(423,488,434,44,"Back","settings",false,true)
 	if not OS.has_feature("web"):button(519,552,242,34,"Quit game","quit")
+
+
+func confirmation():
+	buttons.clear()
+	box(0,0,1280,720,Color("06111ccd"))
+	panel(366,209,548,300)
+	var prompt={"load":"Load saved game?","menu":"Leave this battle?","start":"Restart skirmish?"}
+	emblem(640,262,.96)
+	label(366,333,prompt[ui.confirm],27,LIGHT,true,548)
+	label(366,374,"You will lose any unsaved progress.",16,FAINT,false,548)
+	var action={"load":"Load","start":"Restart","menu":"Leave"}
+	button(420,419,209,45,"Stay","dismiss")
+	button(652,419,209,45,action[ui.confirm],"accept",false,true)

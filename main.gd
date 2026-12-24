@@ -14,6 +14,9 @@ var level = 1
 var preview = Land.new(0)
 var hud = Interface.new()
 var settings=false
+var session=preload("res://view/session.gd").new()
+var confirm=""
+var save_feedback=""
 var cover=preload("res://art/cover.gd").new()
 var finish=ColorRect.new()
 var glaze=ShaderMaterial.new()
@@ -53,6 +56,7 @@ func _notification(what):
 		action("quit")
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == "battle":
 		state = "pause"
+		hud.buttons.clear()
 		photo_mode(false)
 		map_drag = false
 		drag = null
@@ -61,6 +65,7 @@ func _notification(what):
 func _ready():
 	get_tree().auto_accept_quit = false
 	add_child(sound)
+	session.read_options(self)
 	add_child(stage)
 	stage.hide()
 	add_child(cover)
@@ -108,9 +113,14 @@ func photo_mode(enabled):
 
 # Draw before the synchronous mesh build. On single-threaded WebGL this
 # keeps the selected map and a useful tip on screen throughout startup.
-func prepare():
+func prepare(saved=null):
+	if saved:
+		map_id=saved.map
+		level=saved.level
+		preview=Land.new(map_id)
+	save_feedback=""
 	if DisplayServer.get_name()=="headless" or not is_processing():
-		start()
+		start(saved)
 		return
 	state="loading"
 	loading_text="Preparing the battlefield"
@@ -124,17 +134,22 @@ func prepare():
 		loading_text="Raising the castles"
 		hud.queue_redraw()
 		await RenderingServer.frame_post_draw
-	start()
+	start(saved)
 	arriving=true
 	field.queue_redraw()
 	hud.queue_redraw()
 
-func start():
+func start(saved=null):
 	state = "battle"
 	sound.urgency=0.
 	photo_mode(false)
-	game = Battle.new(map_id)
-	lord = Lord.new(level)
+	if saved:
+		var match_state=session.Archive.world(saved)
+		game=match_state[0]
+		lord=match_state[1]
+	else:
+		game = Battle.new(map_id)
+		lord = Lord.new(level)
 	if not surfaces.has(map_id):
 		surfaces[map_id]=Surface.new(game.land)
 	field.clock=0.
@@ -144,8 +159,6 @@ func start():
 	field.previous.clear()
 	field.effects.clear()
 	field.explored.clear()
-	field.sight()
-	stage.start(surfaces[map_id],field.fog)
 	cover.hide()
 	stage.show()
 	stage.cam.current=true
@@ -167,8 +180,16 @@ func start():
 	accumulator = 0
 	last_alarm = -100
 	tab = "Build"
+	if saved:
+		session.restore(self,saved)
+		field.clock=game.tick*Battle.DT
+		say("Skirmish restored    •    "+session.caption())
+	else:
+		say("Your cart is collecting gold. Place a Hall to train troops.", 7)
+	field.sight()
+	stage.start(surfaces[map_id],field.fog)
+	align_camera()
 	field.animate(0.)
-	say("Your cart is collecting gold. Place a Hall to train troops.", 7)
 
 
 func center_base():
@@ -304,7 +325,23 @@ func _process(delta):
 
 func action(key, batch = false):
 	sound.play("click")
-	if key=="settings":
+	if key=="save":
+		save_feedback="Skirmish saved" if session.save(self) else "Save failed. Check disk space."
+		say(save_feedback)
+	elif key in ["load","menu","start"] and state=="pause" and game.tick>0:
+		confirm=key
+		hud.buttons.clear()
+	elif key=="dismiss":
+		confirm=""
+		hud.buttons.clear()
+	elif key=="accept":
+		var command=confirm
+		confirm=""
+		state="leaving"
+		action(command)
+	elif key=="load" and session.stored:
+		prepare(session.stored)
+	elif key=="settings":
 		settings=not settings
 	elif key.begins_with("quality") and key!="quality":
 		set_quality(int(key[-1]))
@@ -349,6 +386,7 @@ func action(key, batch = false):
 		glaze.set_shader_parameter("cover",true)
 		finish.visible=not light_menu
 	elif key == "pause":
+		save_feedback=""
 		state = "pause" if state == "battle" else "battle"
 		drag = null
 	elif key == "speed":
@@ -398,9 +436,15 @@ func action(key, batch = false):
 		for u in game.actors.values():
 			if u.side == 0 and u.kind in Battle.Rules.FIGHTERS:
 				selected.append(u.id)
+	if key.begins_with("quality") or key in ["sound","music"]:
+		session.write_options(self)
 
 
 func key_input(e):
+	if confirm!="":
+		if e.keycode==KEY_ESCAPE:action("dismiss")
+		elif e.keycode==KEY_ENTER:action("accept")
+		return
 	if e.keycode == KEY_F11 and not OS.has_feature("web"):
 		var full = get_window().mode == Window.MODE_FULLSCREEN
 		get_window().mode = Window.MODE_WINDOWED if full else Window.MODE_FULLSCREEN
@@ -413,7 +457,12 @@ func key_input(e):
 		if e.keycode in [KEY_ESCAPE, KEY_F1, KEY_ENTER]:
 			action("help")
 		return
-	if e.keycode==KEY_F3:
+	if not photo and not OS.has_feature("web") and e.keycode==KEY_F5 and state in ["battle","pause"]:
+		action("save")
+	elif not photo and not OS.has_feature("web") and e.keycode==KEY_F9 and session.stored:
+		if state=="battle":action("pause")
+		action("load")
+	elif e.keycode==KEY_F3:
 		action("quality")
 	elif state=="pause" and e.keycode==KEY_F2:
 		action("photo")
