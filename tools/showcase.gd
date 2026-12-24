@@ -77,6 +77,7 @@ func compose():
 	app.map_id=[0,0,0,3,2,1,0,0][part]
 	app.level=1
 	stage.sky.mode=2 if part==7 else 1
+	stage.climate.mode=2 if part in [5,6] else 1
 	app.start()
 	app.photo_mode(part!=2)
 	app.selected.clear()
