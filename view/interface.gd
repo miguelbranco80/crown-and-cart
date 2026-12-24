@@ -388,8 +388,8 @@ func guide():
 		["Waypoints","Shift + right-click queues a route. Double-click to select the same type."],
 		["Formation", "T switches ranks, spread and wedge. Right-drag to choose a facing."],
 		["Time and saves", "Space pauses for save and load. Desktop shortcuts are F5 and F9."],
-		["Rotate and tilt","Z and C rotate. Alt + middle drag changes the angle. R resets the view."],
-		["Photo mode","F2 hides the controls. Space freezes the action. Esc returns to play."],
+		["Rotate and tilt","Z and C turn. Page Up and Page Down tilt. Alt + middle drag orbits. R resets."],
+		["Photo mode","F2 hides the controls. P changes lens. Space freezes. Esc returns to play."],
 		["Display","L changes lighting. F3 cycles quality. F11 toggles desktop fullscreen."]
 	]
 	for i in tips.size():

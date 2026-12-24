@@ -9,6 +9,7 @@ var sky=preload("res://art/daylight.gd").new()
 var sun=DirectionalLight3D.new()
 var climate=preload("res://art/climate.gd").new()
 var surface
+var lens
 var sightlines
 var pasture
 var markers=preload("res://art/markers.gd").new()
@@ -132,6 +133,17 @@ func make_river():
 			b.indices.append_array(PackedInt32Array([k,k+1,k+2,k+2,k+1,k+3]))
 	b.attach(fixed,mats.water,"River",false)
 
+func perspective(enabled):
+	if enabled == (lens!=null):return
+	if enabled:
+		lens=preload("res://art/lens.gd").new()
+		lens.open(self)
+	else:
+		lens.close(self)
+		sun.directional_shadow_max_distance=78.
+		lens=null
+	last_focus.clear()
+
 func focus(pos:Vector2,zoom:float):
 	var request=[pos,zoom,yaw,pitch,center]
 	if last_focus==request:return
@@ -146,6 +158,10 @@ func focus(pos:Vector2,zoom:float):
 		mats.water.set_shader_parameter("bearing",down)
 		mats.water.set_shader_parameter("water_scale",sin(pitch)/cam.size)
 	var dir=Vector3(down.x*cos(pitch),sin(pitch),down.y*cos(pitch))
+	if lens:
+		lens.aim(self,dir)
+		trim()
+		return
 	cam.position=Vector3(mid.x,0,mid.y)+dir*44.0
 	cam.look_at(Vector3(mid.x,0,mid.y),Vector3.UP)
 	# Keep the shadow map tight on the board, including elevated scenery
@@ -156,6 +172,7 @@ func focus(pos:Vector2,zoom:float):
 	trim()
 
 func on_stage(world:Vector3,radius:float):
+	if lens:return lens.visible(cam,world,radius)
 	var p=project(world)
 	var border=radius*pixels
 	return p.x>=-border and p.x<=1280.+border and p.y>=-border and p.y<=720.+border
@@ -168,6 +185,7 @@ func plane_delta(screen:Vector2):
 	return (right*screen.x+down*screen.y/sin(pitch))/pixels
 
 func project(v:Vector3):
+	if lens:return lens.project(cam,v)
 	var delta=Vector2(v.x,v.z)-aim
 	return center+Vector2(delta.dot(right),delta.dot(down)*sin(pitch)-v.y*cos(pitch))*pixels
 
@@ -220,5 +238,6 @@ func pick_edge(screen,flat):
 func time(t):
 	sky.advance(t)
 	climate.advance(t)
+	if lens:lens.refresh(self,t)
 	for mat in mats.values():
 		mat.set_shader_parameter("seconds",t)

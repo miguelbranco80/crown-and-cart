@@ -5,10 +5,26 @@ uniform sampler2D sprig:filter_linear_mipmap_anisotropic,repeat_disable;
 uniform sampler2D needles:filter_linear_mipmap_anisotropic,repeat_disable;
 uniform sampler2D wear:repeat_disable,filter_linear;
 uniform bool clear_view=false;
+uniform vec3 lens_eye;
+uniform vec3 lens_axis;
+uniform float lens_distance=0.;
 uniform sampler2D passage:repeat_disable,filter_linear;
 uniform bool displace=false;
 void vertex(){
 	local=VERTEX;
+	// Tree meshes are separate instances. Pull an entire crown out of the
+	// shot if the photo lens passes inside it, including its shadow.
+	if(lens_distance>.0){
+		vec3 offset=MODEL_MATRIX[3].xyz+vec3(.0,1.56,.0)-lens_eye;
+		float along=dot(offset,lens_axis);
+		float side=length(offset-lens_axis*along);
+		float d=mix(2.389,2.197,smoothstep(.3,2.7,length(lens_eye.xz-MODEL_MATRIX[3].xz)));
+		if(along>-2.0 && along<lens_distance*.65 && side<d && (UV.x<3.5 || (UV.x>7.5 && UV.x<13.5) || (UV.x>5.5 && UV.x<6.5 && UV.y>=.3))){
+			float amount=1.-smoothstep(.97,d,side);
+			float sink=(1.-smoothstep(.27,.65,along/lens_distance))*amount;
+			VERTEX.y-=sink*10.0;
+		}
+	}
 	normal_ws=MODEL_NORMAL_MATRIX*NORMAL;
 	ws=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	if(!clear_view){

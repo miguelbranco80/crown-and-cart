@@ -120,7 +120,7 @@ func animate(dt):
 	stage.sightlines.update(self)
 	stage.effects.update(self,dt)
 	stage.markers.refresh(self)
-	stage.company.place_ghost(ui.placing if ui.over_field() else "",ui.cursor_cell())
+	stage.company.place_ghost(ui.placing if ui.over_field() else "",ui.cursor_cell() if ui.placing!="" else Vector2i.ZERO)
 
 func outline(u):
 	var d=DATA[u.kind]

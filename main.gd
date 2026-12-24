@@ -107,6 +107,7 @@ func set_quality(value):
 
 
 func photo_mode(enabled):
+	stage.perspective(false)
 	if photo and not enabled:zoom=minf(zoom,2.42)
 	hud.buttons.clear()
 	deployment=null
@@ -394,6 +395,8 @@ func _process(delta):
 	)
 	if Input.is_key_pressed(KEY_Z):stage.yaw-=delta*1.42
 	if Input.is_key_pressed(KEY_C):stage.yaw+=delta*1.42
+	var tilt=int(Input.is_key_pressed(KEY_PAGEUP))-int(Input.is_key_pressed(KEY_PAGEDOWN))
+	if tilt:stage.pitch=clampf(stage.pitch+delta*tilt*.71,.065 if stage.lens else .49,1.1)
 	camera+=stage.plane_delta(pan.limit_length()*delta*725)
 	align_camera()
 	var unit = field.pick(get_global_mouse_position()) if over_field() else null
@@ -585,6 +588,10 @@ func key_input(e):
 		action("photo")
 	elif state=="battle" and e.keycode==KEY_F2:
 		photo_mode(not photo)
+	elif photo and e.keycode==KEY_P:
+		stage.perspective(stage.lens==null)
+		align_camera()
+		field.animate(0.)
 	elif photo and e.keycode in [KEY_ESCAPE,KEY_SPACE]:
 		if e.keycode==KEY_SPACE:frozen=not frozen
 		else:photo_mode(false)
@@ -605,6 +612,7 @@ func key_input(e):
 				else:
 					action("pause")
 			KEY_R:
+				stage.perspective(false)
 				stage.yaw=deg_to_rad(29)
 				stage.pitch=deg_to_rad(39)
 				zoom=1.
@@ -770,7 +778,7 @@ func _input(e):
 			camera = map_pos(e.position)
 		elif e.button_mask & MOUSE_BUTTON_MASK_MIDDLE and e.alt_pressed:
 			stage.yaw-=e.relative.x*.008
-			stage.pitch=clampf(stage.pitch+e.relative.y*.005,.49,1.1)
+			stage.pitch=clampf(stage.pitch+e.relative.y*.005,.065 if stage.lens else .49,1.1)
 		elif e.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
 			camera-=stage.plane_delta(e.relative)
 		return
@@ -816,12 +824,12 @@ func _input(e):
 		return
 	if not photo and not VIEW.has_point(e.position):
 		return
-	var pos = stage.pick_ground(e.position)
+	var pos = Vector2.ZERO if stage.lens else stage.pick_ground(e.position)
 	match e.button_index:
 		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
 			zoom = clampf(zoom * (1.12 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1 / 1.12), 0.55, 3.65 if photo else 2.42)
 			stage.focus(camera,zoom)
-			camera+=pos-stage.pick_ground(e.position)
+			if not stage.lens:camera+=pos-stage.pick_ground(e.position)
 			align_camera()
 		MOUSE_BUTTON_RIGHT:
 			if not begin_deployment(pos,e):issue(pos,e.position,false,e.shift_pressed)
