@@ -115,6 +115,7 @@ func animate(dt):
 		effects[i].age+=dt
 		if effects[i].age>.81:effects.remove_at(i)
 	stage.time(clock)
+	ui.sound.environment(stage)
 	stage.company.sync(self,dt)
 	stage.sightlines.update(self)
 	stage.effects.update(self,dt)

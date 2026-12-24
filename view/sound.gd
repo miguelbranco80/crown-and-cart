@@ -17,7 +17,10 @@ const INTERVAL={"coin":.36,"horse":6.,"collapse":1.3,"fall":.27,"alarm":3.,"ram"
 const BEDS=[
 	preload("res://audio/valley.ogg"),
 	preload("res://audio/siege.ogg"),
-	preload("res://audio/meadow.ogg")
+	preload("res://audio/meadow.ogg"),
+	preload("res://audio/rain.ogg"),
+	preload("res://audio/shore.ogg"),
+	preload("res://audio/wind.ogg")
 ]
 var music=true
 var enabled=true
@@ -29,6 +32,10 @@ var seconds=0.
 var urgency=0.
 var blend=0.
 var paused=false
+var country=1.
+var rain=0.
+var wind=0.
+var shore=0.
 
 func _ready():
 	if DisplayServer.get_name()=="headless":
@@ -62,14 +69,33 @@ func play(key,volume=-15.,pitch=1.):
 func engage():
 	urgency=11.
 
+func environment(stage):
+	if not stage:
+		country=1.
+		rain=0.
+		wind=0.
+		shore=0.
+		return
+	var winter=stage.surface.land.index==1
+	rain=stage.climate.rain
+	wind=(.37+stage.climate.snow*.58) if winter else rain*.157
+	var dist=stage.surface.signed_water(stage.aim)
+	shore=(1.-smoothstep(1.15,9.,dist))*(1.-.64*rain)
+	country=(.15 if winter else 1.-.44*shore)*(1.-.844*rain)*(1.-.69*stage.sky.dusk)
+
+func levels():
+	var quiet=1.-.621*blend
+	return [sqrt(1.-blend)*.345,sqrt(blend)*.362,quiet*.223*country,
+		quiet*.454*rain,quiet*.539*shore,quiet*.283*wind]
+
 func _process(dt):
 	seconds+=dt
 	urgency=maxf(0.,urgency-dt)
 	blend=move_toward(blend,1. if urgency>0 else 0.,dt*(.59 if urgency>0 else .264))
-	var amplitude=[sqrt(1.-blend)*.345,sqrt(blend)*.362,.223-.137*blend]
+	var amplitude=levels()
 	for i in beds.size():
 		var player=beds[i]
-		var gain=amplitude[i] if (enabled if i==2 else music) else 0.
+		var gain=amplitude[i] if (enabled if i>=2 else music) else 0.
 		if paused:gain*=.46
 		var dest=linear_to_db(maxf(.00031,gain))
 		if gain>0. and not player.playing:player.play()

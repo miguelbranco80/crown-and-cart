@@ -123,11 +123,11 @@ func feet(u,node,dt):
 			load_ore(u,node)
 	if node.pace>.16 and fx.rng.randf()<node.pace*dt*(7.9 if long_body else 4.17):
 		var where=p+fx.drift(.12)+U*.087-along*(.457 if long_body else .13)
-		fx.emit("puff",where,fx.drift(.159)+U*.19,.47 if long_body else .37,.49 if long_body else .316,Color(fx.DUST,.47))
+		fx.emit("puff",where,fx.drift(.159)+U*.19,.47 if long_body else .37,.49 if long_body else .316,Color(Color("e9f4ff") if stage.surface.land.index==1 else fx.DUST,.47-.29*stage.climate.wet))
 
 func drift_field(field):
 	var winter=field.game.land.index==1
-	var count=375 if winter else 78
+	var count=roundi(750*stage.climate.snow) if winter else roundi(78*(1.-stage.climate.rain))
 	for i in count:
 		# A tiled space around the camera avoids both a full-map particle system
 		# and particles visibly translating when the camera pans.

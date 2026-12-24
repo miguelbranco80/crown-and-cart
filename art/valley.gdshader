@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode specular_disabled;
+uniform float wet=0.;
 #include "res://art/weather.gdshaderinc"
 uniform sampler2D wear: repeat_disable,filter_linear;
 void vertex() {
@@ -50,6 +50,12 @@ void fragment(){
 	vec3 tread=texture(wear,(p+0.5)/vec2(60.,40.)).rgb;
 	c=mix(c,soil*(0.65+0.4*rough),smoothstep(0.05,0.50,tread.g+0.37*(rough-0.5)));
 	c*=1.-0.61*tread.r;
+	float puddle=smoothstep(.657,.795,.58*patch+.31*grass+.283*coarse+.114*path);
+	float pool=wet*puddle*smoothstep(.902,.987,normal_ws.y)*(.511+.489*path);
+	c*=1.-wet*(.05+.16*path);
+	float reflection=grit(p*vec2(.264,.444)+.003*seconds);
+	c=mix(c,vec3(.255,.352,.392)+vec3(.175,.205,.228)*reflection,pool*.771);
 	ALBEDO=finish_color(c,p);
-	ROUGHNESS=1.;
+	ROUGHNESS=1.-pool*.784;
+	SPECULAR=pool*.84;
 }

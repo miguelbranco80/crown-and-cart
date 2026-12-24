@@ -7,6 +7,7 @@ const River=preload("res://art/river.gdshader")
 var cam=Camera3D.new()
 var sky=preload("res://art/daylight.gd").new()
 var sun=DirectionalLight3D.new()
+var climate=preload("res://art/climate.gd").new()
 var surface
 var sightlines
 var pasture
@@ -29,6 +30,7 @@ var down=Vector2.DOWN
 
 func _ready():
 	add_child(sky)
+	add_child(climate)
 	add_child(fixed)
 	add_child(company)
 	add_child(effects)
@@ -112,6 +114,7 @@ func start(source,mask):
 	mats.troops=mats.model.duplicate()
 	sightlines=preload("res://art/sightlines.gd").new(self)
 	sky.begin(self)
+	climate.begin(self)
 	company.reset(self)
 	effects.reset(self)
 
@@ -216,5 +219,6 @@ func pick_edge(screen,flat):
 
 func time(t):
 	sky.advance(t)
+	climate.advance(t)
 	for mat in mats.values():
 		mat.set_shader_parameter("seconds",t)

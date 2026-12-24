@@ -5,6 +5,7 @@ uniform sampler2D shore_scene:hint_screen_texture,repeat_disable,filter_linear;
 uniform vec2 bearing;
 uniform float water_scale;
 uniform bool reflections=true;
+uniform float rain=0.;
 
 void vertex(){
 	ws=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
@@ -22,10 +23,10 @@ float coast(vec2 q){
 
 // Ripples expand from staggered points, breaking the reflections and
 // catching light on the forward lip. No particle cost off the water.
-vec2 rings(vec2 p) {
+vec2 rings(vec2 p,float rate) {
 	vec2 cell=floor(p);
 	float seed=fract(sin(dot(cell,vec2(12.14,74.83)))*569.31);
-	float t=fract(seconds*.124+seed*13.7)*2.53;
+	float t=fract(seconds*rate+seed*13.7)*2.53;
 	vec2 off=fract(p)-vec2(.347+seed*.293,.5+.144*cos(seed*14.));
 	float wave=length(off)-(.221+.11*seed)*t;
 	float weight=smoothstep(.0,.12,t)*(1.-smoothstep(.32,.93,t));
@@ -43,7 +44,12 @@ void fragment(){
 	float crest=sin(p.y*13.1+p.x*2.3+a*23.+seconds*1.4);
 	float dist=coast(p);
 	float bank=COLOR.r;
-	vec2 ring=rings(p*.298+vec2(.41,0.)+.009*vec2(a,b));
+	vec2 ring=rings(p*.298+vec2(.41,0.)+.009*vec2(a,b),.124);
+	if(rain>.002) {
+		vec2 drop=rings(p*1.84+vec2(.75,.09),.527);
+		vec2 fleck=rings(p*1.37+vec2(.124,1.59),.594);
+		ring+=rain*(drop+fleck)*1.38;
+	}
 	vec2 cross_chop=vec2(p.x+.28*sin(p.y*.29),p.y-drift*1.42);
 	float current=grit(cross_chop*vec2(.27,.035)+b*.056+.02*ring.x);
 	float sky=clamp(broad*.77+a*.21+b*.128+.136*current,.0,1.);

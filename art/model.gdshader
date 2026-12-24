@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled;
 #include "res://art/weather.gdshaderinc"
 uniform bool clear_view=false;
+uniform float wet=0.;
 uniform float build_to=128.;
 varying vec2 threads;
 void vertex(){
@@ -98,6 +99,12 @@ void fragment(){
 		float depth=smoothstep(.673,.877,amount);
 		vec3 snow=mix(vec3(.61,.714,.773),vec3(.84,.92,.96),.42*fine+.43*drift);
 		c=mix(c,snow,depth*(UV.x>2.5?.92:.81));
+	}
+	if(wet>.001 && UV.x<4.5){
+		float damp=wet*(.37+.63*abs(normal_ws.y));
+		rough*=1.-.47*damp;
+		spec+=.153*damp;
+		c*=1.-damp*.106;
 	}
 	ALBEDO=clear_view ? c : finish_color(c,ws.xz);
 	SPECULAR=spec;
