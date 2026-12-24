@@ -18,6 +18,7 @@ func blueprint(kind,side,id=0):
 		if kind=="Castle":b.castle(side)
 		else:b.watch(side)
 		data=b.mesh()
+		if kind=="Castle":data.set_meta("cuts",b.cuts)
 	else:
 		var b=Village.new()
 		b.build(kind,side)

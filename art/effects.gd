@@ -24,6 +24,7 @@ var shards
 var projectiles=[]
 var particles=[]
 var remains=[]
+var breach
 var batches=[]
 
 func reset(world):
@@ -33,6 +34,7 @@ func reset(world):
 	projectiles.clear()
 	particles.clear()
 	remains.clear()
+	breach=null
 	var cloud=ShaderMaterial.new()
 	cloud.shader=Mist
 	cloud.set_shader_parameter("grain",stage.grain)
@@ -124,6 +126,12 @@ func trajectories(dt):
 func fall(node,kind):
 	var p=node.position
 	if not DETAIL.grow(180).has_point(stage.project(p)):
+		node.free()
+		return
+	if kind=="Castle" and node.mesh.has_meta("cuts"):
+		breach=preload("res://art/breach.gd").new()
+		add_child(breach)
+		breach.split(node)
 		node.free()
 		return
 	node.reparent(self)
@@ -236,6 +244,7 @@ func update(field,dt):
 	if field:
 		atmosphere.draw(field,dt)
 		volleys(field)
+	if breach:breach.advance(dt,self)
 	draw_particles(dt)
 	trajectories(dt)
 	settle(dt)

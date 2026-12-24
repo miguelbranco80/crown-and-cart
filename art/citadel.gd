@@ -1,5 +1,11 @@
 extends "res://art/masonry.gd"
 
+# Keep the castle batched during play. Store only the ranges needed to
+# separate walls, towers and roofs for the last shot of a skirmish.
+var cuts=[]
+func cut(at,when,tilt):
+	cuts.append([vertices.size(),indices.size(),at,when,tilt])
+
 func tower(pos:Vector3,r,h,cap=true):
 	var old=shift(pos)
 	var sides=16
@@ -59,30 +65,38 @@ func rampart(w,h):
 
 func castle(side):
 	heraldry(side)
+	cut(Vector3.ZERO,10.,0.)
 	detail=STONE
 	block(0,-.39,0,4.79,.46,4.73,BLOCK,.54)
 	block(0,.054,0,4.57,.07,4.53,Color("b4a182"))
 	# Four perimeter walls with a recessed gatehouse.
 	for i in range(1,4):
+		cut(ray(i,4)*1.82,.081+i*.176,.73)
 		var prev=shift(Vector3.ZERO,i*PI/2)
 		shift(Vector3(0,0,1.82))
 		rampart(3.7,1.05)
 		if i!=2:standard(0,.99,.31,.36,.73)
 		frame=prev
 	for sign_x in [-1,1]:
+		cut(Vector3(1.33*sign_x,0,1.82),.16+.1*sign_x,.45)
 		var prev=shift(Vector3(1.33*sign_x,0,1.82))
 		rampart(1.18,1.05)
 		frame=prev
+		cut(Vector3(sign_x*1.82,0,1.82),.25+.14*sign_x,.86)
 		tower(Vector3(sign_x*1.82,0,1.82),.455,1.56,false)
+		cut(Vector3(sign_x*1.82,0,-1.82),.77+.14*sign_x,.95)
 		tower(Vector3(sign_x*1.82,0,-1.82),.479,1.91)
 		if sign_x<0:flags(sign_x*1.82,3.18,-1.82,.63)
 	# Great hall and central stone donjon.
+	cut(Vector3(0,0,-.14),.38,.06)
 	detail=STONE
 	block(0,.08,-.14,2.54,1.71,1.93,LIMESTONE,.67)
 	block(0,1.54,-.14,2.65,.116,2.04,IVORY)
 	block(0,1.73,-.14,2.72,.132,2.09,SLATE)
+	cut(Vector3(0,1.87,-.14),.52,.327)
 	tent_roof(Vector3(0,1.87,-.14),2.92,2.31,.93,1.53,roof)
 	detail=STONE
+	cut(Vector3(-.06,1.93,-.5),.6,.15)
 	block(-.06,1.93,-.5,1.49,1.17,1.34,LIMESTONE)
 	block(-.06,2.94,-.5,1.62,.13,1.48,IVORY)
 	for x in [-.54,-.28,.16,.42]:
@@ -91,28 +105,36 @@ func castle(side):
 		detail=STONE
 		block(x,2.4,.161,.164,.6,.162,IVORY)
 		tower(Vector3(x,2.49,-.96),.209,.84)
+	cut(Vector3(-.06,3.14,-.5),.673,.628)
 	tent_roof(Vector3(-.06,3.14,-.5),1.88,1.64,.98,.84,roof)
 	flags(.08,4.11,-.5,1.01)
 	for i in [-1,1]:
+		cut(Vector3(1.1*i,0,.56),.441+.153*i,.617)
 		tower(Vector3(1.1*i,0,.56),.37,2.34)
 		standard(1.1*i,1.97,.956,.315,.76)
 		for x in [.33,.57]:
 			aperture(i*x,1.23,.835,.122,.264)
+	cut(Vector3(0,0,.845),.24,.527)
 	door_arch(0,.1,.845,.52,.57)
 	# Front portal and twin gate towers.
+	cut(Vector3(0,0,1.84),.02,.42)
 	detail=STONE
 	block(0,.062,1.84,1.62,1.46,.73,BLOCK)
 	block(0,1.31,1.88,1.65,.23,.79,LIMESTONE)
 	door_arch(0,.074,2.227,.81,.653,true)
 	tent_roof(Vector3(0,1.54,1.87),1.53,.99,.56,.72,roof)
 	for i in [-1,1]:
+		cut(Vector3(i*.763,0,1.98),.125+i*.059,.87)
 		tower(Vector3(i*.763,0,1.98),.259,1.63)
 		standard(i*.763,1.38,2.26,.24,.571)
+		cut(Vector3(1.82*i,0,1.82),.25+.14*i,.86)
 		flags(1.82*i,1.79,1.82,.53)
+		cut(Vector3(0,0,1.84),.02,.42)
 		detail=METAL
 		rod(Vector3(.51*i,.62,2.23),Vector3(.51*i,.79,2.39),.026,IRON)
 		taper(Vector3(.51*i,.77,2.39),.043,.092,.126,IRON,8)
 		taper(Vector3(.51*i,.873,2.39),.094,.094,.021,GILT,8)
+	cut(Vector3(0,0,2.52),10.,0.)
 	detail=TIMBER
 	for i in 9:
 		block(0,.089-i*.012,2.24+i*.071,1.02,.047,.066,CEDAR.darkened((i%3)*.065))
