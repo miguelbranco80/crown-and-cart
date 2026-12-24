@@ -117,7 +117,10 @@ func walk_person(t,attack):
 				joints.pike.position.y=-.192
 
 func walk_wagon(cargo,attack):
-	if kind=="Cart":
+	if kind=="Onager":
+		joints.spoon.rotation.x=lerpf(-1.27,.419,attack)
+		joints.stone.visible=attack<.36
+	elif kind=="Cart":
 		joints.load.visible=cargo
 	else:
 		joints.log.position.z=attack*.231-.15
@@ -133,7 +136,7 @@ func pose(t,dt,dist,hit,attack,cargo):
 		pace=move_toward(pace,clampf(dist/dt*.71,0.,1.),dt*11)
 	if kind in ["Cart","Rider"]:walk_horse(t)
 	if kind in ["Rider","Pike","Bow"]:walk_person(t,attack)
-	if kind in ["Cart","Ram"]:walk_wagon(cargo,attack)
+	if kind in ["Cart","Ram","Onager"]:walk_wagon(cargo,attack)
 	rotation.z=sin(hit*PI)*.112
 	rotation.x=-hit*.099
 
@@ -158,7 +161,9 @@ func follow(u,pos,goal,t,dt,delay):
 	if u.cool>0.0:
 		var elapsed=delay-u.cool+fmod(t,.1)
 		attack=(1.-smoothstep(.092,.404,elapsed))*smoothstep(-.047,.076,elapsed)
-		if kind=="Bow":
+		if kind=="Onager":
+			attack=(1.-smoothstep(.65,3.82,elapsed))*smoothstep(-.08,.148,elapsed)
+		elif kind=="Bow":
 			attack=maxf(attack,1.-smoothstep(.025,.63,u.cool))
 		elif goal!=null:
 			attack=maxf(attack,(1.-smoothstep(0.,.217,u.cool))*.26)

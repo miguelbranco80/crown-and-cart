@@ -297,12 +297,68 @@ func vehicle(cart):
 		tapered_head()
 		joint("log","wagon",Vector3(0,.422,0))
 
+func artillery():
+	# Oak chassis with a rope torsion bundle, brass axle collars, a padded
+	# crossbar to brake the throwing arm and a stone held in its iron cup.
+	for sign_x in [-1,1]:
+		var x=sign_x*.332
+		detail=TIMBER
+		block(x,.192,0,.122,.149,1.459,CEDAR)
+		block(x,.28,.414,.123,.663,.139,POST)
+		beam(Vector3(x,.32,-.23),Vector3(x,.78,.415),.106,ASH)
+		block(x,.32,-.536,.081,.193,.242,dye)
+		for z in [-.62,-.313,.55]:
+			detail=METAL
+			block(x,.182,z,.131,.173,.068,IRON)
+			rod(Vector3(x,.313,z),Vector3(x,.365,z),.023,GILT,6)
+		for z in [-.411,.46]:
+			rod(Vector3(-.51,.20,z),Vector3(.51,.20,z),.047,IRON,8)
+	for i in 8:
+		detail=TIMBER
+		block(0,.26,-.61+i*.173,.56,.054,.164,CEDAR.lightened(.045*(i%3)))
+	detail=METAL
+	for i in 14:
+		var p=ray(i,14)*.11
+		p=Vector3(-.408,p.x+.441,p.z-.037)
+		rod(p,p+Vector3.RIGHT*.816,.028,Color("d1af78"),6)
+	for sign_x in [-1,1]:
+		rod(Vector3(.35*sign_x,.441,-.037),Vector3(.454*sign_x,.441,-.037),.122,IRON)
+		rod(Vector3(.454*sign_x,.441,-.037),Vector3(.47*sign_x,.441,-.037),.077,GILT)
+		rod(Vector3(.347*sign_x,.74,.41),Vector3(.35*sign_x,.918,.41),.074,GILT,6)
+	rod(Vector3(-.432,.858,.413),Vector3(.432,.858,.413),.081,POST,8)
+	rod(Vector3(-.207,.858,.413),Vector3(.207,.858,.413),.099,velvet,10)
+	for i in [-1,1]:
+		rod(Vector3(.256*i,.858,.413),Vector3(.309*i,.858,.413),.092,dye,8)
+	for i in 4:
+		oval(Vector3(.112*(1-2*(i%2)),.399,.477+floori(i/2.)*.169),Vector3.ONE*.109,SLATE,7,4,.116)
+	joint("wagon","",Vector3.ZERO)
+	for i in 4:
+		wheel(Vector3.ZERO,.184)
+		joint("wheel"+str(i),"wagon",Vector3(.469*(1-2*(i%2)),.205,.46 if i<2 else -.411))
+	detail=TIMBER
+	beam(-U*.213,U*.996,.09,ASH,.11)
+	detail=METAL
+	for y in [.215,.72,.845]:
+		block(0,y,0,.112,.065,.131,IRON)
+	for x in [-.115,.115]:
+		beam(Vector3.ZERO,Vector3(x,.269,0),.044,POST)
+		beam(Vector3(x,.269,0),U*.577,.04,POST)
+	for i in 2:
+		rod(Vector3(-.155,.96,.076-.133*i),Vector3(.155,.96,.076-.133*i),.052,IRON,8)
+	for x in [-.139,.139]:
+		beam(Vector3(x,.96,-.11),Vector3(x,1.02,.155),.044,GILT)
+	joint("spoon","wagon",Vector3(0,.441,-.037))
+	oval(Vector3.ZERO,Vector3.ONE*.141,Color("615d56"),9,6,.096)
+	joint("stone","spoon",Vector3(0,1.057,.092))
+
+
 func tapered_head():
 	segment(Z*.92,Z*1.017,.117,.068,PLATE)
 
 func build_unit(kind,side):
 	heraldry(side)
 	if kind in ["Rider","Cart"]:horse(kind=="Cart")
-	if kind in ["Cart","Ram"]:vehicle(kind=="Cart")
+	if kind=="Onager":artillery()
+	elif kind in ["Cart","Ram"]:vehicle(kind=="Cart")
 	else:human(kind)
 	return parts

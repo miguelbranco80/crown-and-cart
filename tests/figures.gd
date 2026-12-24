@@ -1,7 +1,7 @@
 extends SceneTree
 const Blueprint=preload("res://art/figures.gd")
 func _init():
-	for kind in ["Pike","Bow","Cart","Rider","Ram"]:
+	for kind in preload("res://engine/rules.gd").UNITS:
 		var b=Blueprint.new()
 		b.build_unit(kind,0)
 		var pivots=[""]
@@ -10,7 +10,7 @@ func _init():
 			assert(pair[0] not in pivots)
 			assert(pair[3]!=null)
 			pivots.append(pair[0])
-		assert(("head" if kind not in ["Ram","Cart"] else "wagon") in pivots)
+		assert(("head" if kind not in ["Ram","Cart","Onager"] else "wagon") in pivots)
 		var actor=preload("res://art/puppet.gd").new()
 		actor.setup(b.parts,null,kind,7)
 		for t in 60:
