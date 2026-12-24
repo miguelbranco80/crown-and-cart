@@ -41,6 +41,8 @@ var sound = preload("res://view/sound.gd").new()
 var last_alarm = -100
 var photo=false
 var frozen=false
+var loading_text=""
+var arriving=false
 const QUALITY=["Light","Balanced","High"]
 var light_menu=OS.has_feature("web") or "--poster" in OS.get_cmdline_user_args()
 var quality=0 if OS.has_feature("web") else 2
@@ -104,6 +106,29 @@ func photo_mode(enabled):
 	align_camera()
 
 
+# Draw before the synchronous mesh build. On single-threaded WebGL this
+# keeps the selected map and a useful tip on screen throughout startup.
+func prepare():
+	if DisplayServer.get_name()=="headless" or not is_processing():
+		start()
+		return
+	state="loading"
+	loading_text="Preparing the battlefield"
+	hud.buttons.clear()
+	hud.queue_redraw()
+	await RenderingServer.frame_post_draw
+	await get_tree().process_frame
+	if not surfaces.has(map_id):
+		surfaces[map_id]=Surface.new(Land.new(map_id))
+		surfaces[map_id].terrain_tiles()
+		loading_text="Raising the castles"
+		hud.queue_redraw()
+		await RenderingServer.frame_post_draw
+	start()
+	arriving=true
+	field.queue_redraw()
+	hud.queue_redraw()
+
 func start():
 	state = "battle"
 	sound.urgency=0.
@@ -113,6 +138,8 @@ func start():
 	if not surfaces.has(map_id):
 		surfaces[map_id]=Surface.new(game.land)
 	field.clock=0.
+	field.blend=0.
+	arriving=false
 	field.game = game
 	field.previous.clear()
 	field.effects.clear()
@@ -249,6 +276,10 @@ func _process(delta):
 		return
 	if state != "battle" or help:
 		return
+	if arriving:
+		# Discard time spent loading. Neither army should get a free turn.
+		arriving=false
+		return
 	var step=0. if frozen else minf(delta,.25)*speed
 	notice_time -= delta
 	accumulator+=step
@@ -306,9 +337,10 @@ func action(key, batch = false):
 		help = not help
 		drag = null
 	elif key == "start":
-		start()
+		prepare()
 	elif key == "menu":
 		state = "menu"
+		hud.buttons.clear()
 		sound.urgency=0.
 		field.hide()
 		stage.hide()
@@ -395,7 +427,7 @@ func key_input(e):
 	elif e.keycode == KEY_F1:
 		action("help")
 	elif state == "menu" and e.keycode == KEY_ENTER:
-		start()
+		action("start")
 	elif state == "pause" and e.keycode in [KEY_ESCAPE, KEY_SPACE]:
 		action("pause")
 	elif state == "battle":
@@ -490,6 +522,7 @@ func map_pos(pos):
 
 
 func _input(e):
+	if state=="loading":return
 	if e is InputEventKey and e.pressed and not e.echo:
 		key_input(e)
 		return

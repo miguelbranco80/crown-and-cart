@@ -69,9 +69,24 @@ func menu():
 	button(845,665,193,32,"Field guide   F1","help")
 	button(1049,665,193,32,"Audio & graphics","settings")
 
+func loading():
+	box(0,0,1280,720,Color("0c1724"))
+	draw_texture_rect(preload("res://art/valley.webp"),Rect2(0,0,1280,720),false,Color(.66,.71,.8))
+	box(0,0,1280,720,Color("06152681"))
+	panel(392,78,496,562)
+	emblem(640,132,1.09)
+	label(392,204,Land.TITLES[ui.map_id],32,LIGHT,true,496)
+	map_view(ui.preview,469,243,5.7,true)
+	label(392,513,ui.loading_text+"…",18,WHITE,true,496)
+	rule(435,541,410,true)
+	label(392,586,["Hold the bridges to control the valley.","Ride around the ridge to flank enemy archers.","Scout both roads around the lake.","Cavalry can catch a retreating cart."][ui.map_id],15,FAINT,false,496)
+
 func _draw():
 	mouse = get_global_mouse_position()
 	buttons.clear()
+	if ui.state=="loading":
+		loading()
+		return
 	if ui.state == "menu":
 		menu()
 	else:

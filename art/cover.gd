@@ -5,8 +5,8 @@ const Kit=preload("res://art/mesh.gd")
 const Village=preload("res://art/village.gd")
 const Foliage=preload("res://art/foliage.gd")
 const U=Vector3.UP
-var camera=Camera3D.new()
-var sunlight=DirectionalLight3D.new()
+var camera:Camera3D
+var sunlight:DirectionalLight3D
 var models
 var mat
 var plants
@@ -27,6 +27,8 @@ func make_material(shader):
 	return m
 
 func create(stage):
+	camera=Camera3D.new()
+	sunlight=DirectionalLight3D.new()
 	models=stage.company.library
 	rng.seed=333
 	noise.seed=43
