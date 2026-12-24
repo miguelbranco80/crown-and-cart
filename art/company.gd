@@ -72,17 +72,22 @@ func sync(field,dt):
 			if u.left>0:
 				var rise=1.0-u.left/stats.time
 				if not rigs.has(u.id):
-					var rig=library.piece("Rig" if u.kind=="Tower" else "Scaffold",u.side,stage.mats.model)
+					var rig=preload("res://art/worksite.gd").new()
 					add_child(rig)
+					rig.setup(node,library,u,stage.mats.model)
 					rigs[u.id]=rig
 				var scaffold=rigs[u.id]
 				scaffold.position=node.position
-				scaffold.scale.y=.31+rise*.78
-				node.position.y-=node.mesh.get_aabb().size.y*(1.0-rise)*.85
+				scaffold.visible=node.visible
+				scaffold.progress(rise,field.clock,dt,stage.effects)
 			elif rigs.has(u.id):
+				rigs[u.id].finish(node)
 				rigs[u.id].free()
 				rigs.erase(u.id)
-			if u.kind=="Farm":node.get_child(0).rotation.z=-field.clock*.942-.42
+			if u.kind=="Farm":
+				var sails=node.get_child(0)
+				sails.visible=u.left<.88
+				sails.rotation.z=-field.clock*.942-.42 if u.left<=0 else -.42
 		else:
 			var target=g.actors.get(u.target)
 			node.follow(u,pos,target.pos if target else null,field.clock,dt,stats.get("delay",0.),stage.surface,field.blend)

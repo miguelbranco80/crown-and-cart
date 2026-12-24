@@ -319,3 +319,59 @@ func build(kind,side):
 		"Sails":sails()
 		"Scaffold":scaffold(2.73,1.36)
 		"Rig":scaffold(.99,1.56)
+		"Winch":winch()
+		"Hoist":hoist()
+		"Cord":rod(Vector3.ZERO,-U,.012,HAY,5)
+		"Wright":wright()
+		"Mallet":mallet()
+
+func winch():
+	detail=TIMBER
+	block(0,-.104,0,.116,2.26,.113,POST)
+	block(-.214,1.98,0,.799,.098,.114,ASH)
+	beam(Vector3(0,1.519,0),Vector3(-.374,2.,0),.09,CEDAR)
+	beam(Vector3(0,.746,0),Vector3(.253,0,0),.089,CEDAR)
+	detail=METAL
+	for h in [.484,1.67,1.925]:
+		block(0,h,0,.139,.067,.133,IRON)
+	rod(Vector3(-.506,2.04,-.08),Vector3(-.506,2.04,.08),.097,IRON,10)
+	rod(Vector3(-.506,2.04,.08),Vector3(-.506,2.04,.113),.039,GILT,8)
+	rod(Vector3(-.506,2.11,0),Vector3(.05,2.11,0),.016,HAY,5)
+	rod(Vector3(.052,2.11,.051),Vector3(.052,.711,.064),.016,HAY,5)
+	wheel(Vector3(0,.693,.152),.189)
+
+func hoist():
+	crate(Vector3(0,-.428,0),.29)
+	detail=TIMBER
+	for x in [-.126,.126]:
+		for z in [-.11,.11]:
+			rod(Vector3(x,-.164,z),Vector3.ZERO,.013,HAY,5)
+	detail=METAL
+	oval(Vector3.ZERO,Vector3(.036,.045,.035),IRON,6,4)
+
+func wright():
+	var skin=Color("bd7949")
+	for s in [-1,1]:
+		rod(Vector3(s*.069,.037,-.052*s),Vector3(s*.053,.254,0),.049,POST,6)
+		oval(Vector3(s*.069,.037,.014-.052*s),Vector3(.054,.047,.084),NIGHT,6,4)
+	taper(U*.22,.118,.097,.219,dye,8)
+	taper(U*.266,.127,.123,.045,POST,8)
+	oval(U*.47,Vector3(.069,.091,.073),skin,8,5)
+	oval(U*.503,Vector3(.086,.079,.083),CEDAR,7,4)
+	taper(U*.504,.123,.116,.028,ASH,8)
+	oval(Vector3(0,.461,.067),Vector3(.015,.019,.023),skin,5,4)
+	oval(Vector3(0,.435,.045),Vector3(.062,.054,.045),POST,6,4)
+	rod(Vector3(-.1,.411,0),Vector3(-.117,.283,.114),.044,dye,6,.033)
+	oval(Vector3(-.12,.286,.124),Vector3.ONE*.039,skin,6,4)
+	# Work apron
+	block(0,.176,.098,.182,.18,.027,BARK)
+	block(0,.281,.112,.044,.047,.026,GILT)
+
+func mallet():
+	rod(Vector3.ZERO,-U*.156,.043,dye,6,.031)
+	oval(-U*.145,Vector3(.044,.056,.045),Color("bd7949"),6,4)
+	detail=TIMBER
+	rod(Vector3(0,-.158,-.046),Vector3(0,-.158,.211),.015,ASH,5)
+	detail=METAL
+	block(0,-.249,.169,.078,.164,.061,IRON)
+	block(0,-.251,.169,.086,.037,.069,SLATE)

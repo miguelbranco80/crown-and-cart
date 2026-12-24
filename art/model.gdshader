@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled;
 #include "res://art/weather.gdshaderinc"
 uniform bool clear_view=false;
+uniform float build_to=128.;
 void vertex(){
 	local=VERTEX;
 	ws=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -19,7 +20,7 @@ void vertex(){
 	normal_ws=MODEL_NORMAL_MATRIX*NORMAL;
 }
 void fragment(){
-	if(obscures(ws)) discard;
+	if(local.y>build_to || obscures(ws)) discard;
 	vec3 c=COLOR.rgb;
 	vec3 n=abs(normalize(normal_ws));
 	vec2 p=local.xy+vec2(local.z,0.0);
