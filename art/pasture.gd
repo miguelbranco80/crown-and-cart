@@ -64,8 +64,8 @@ func paint(stage):
 	permanent.fill(Color.BLACK)
 	register("pine","fir",Color("235c40"),season==1)
 	register("spruce","fir",Color("326449"))
-	register("broadleaf","oak",[Color("759332"),Color("486d3a"),Color("cd6421"),Color("b09b31")][season])
-	register("oak","oak",[Color("538538"),Color("528555"),Color("eb9e29"),Color("86963a")][season])
+	register("broadleaf","oak",[Color("759332"),Color("486d3a"),Color("cd6421"),Color("b09b31"),Color("598d26"),Color("99a142")][season])
+	register("oak","oak",[Color("538538"),Color("528555"),Color("eb9e29"),Color("86963a"),Color("537228"),Color("c9a451")][season])
 	register("briar","bush",Color("6a8d84") if season==1 else Color("799432") if season!=2 else Color("cd7436"))
 	register("shrub","bush",Color("527168") if season==1 else Color("4d7527"))
 	register("shale","rock",Color("606574") if season==1 else Color("82664d"),season==1)
@@ -77,6 +77,7 @@ func paint(stage):
 	for coord in surface.land.terrain:
 		var tile=surface.land.terrain[coord]
 		var p=Vector2(coord)
+		if tile=="pier":stamp(permanent,p,2.89,.95,.427)
 		if tile=="ruin":stamp(permanent,p,2.15,.79,.451)
 		if tile=="pine":
 			tree(p)
@@ -110,7 +111,7 @@ func paint(stage):
 				put("pebble",p,rng.randf_range(.074,.337),-.02,2.21)
 			continue
 		var path=surface.sample(p,surface.paths)
-		if tile=="rock":continue
+		if tile in ["rock","pier"]:continue
 		if path>.36:
 			if rng.randf()<.39:
 				put("pebble",p,rng.randf_range(.032,.107),.014,0,.43)
@@ -126,6 +127,7 @@ func paint(stage):
 		elif patch>-.1 or c<.31:
 			put("grass",p,rng.randf_range(.47,1.137))
 	if season==3:cropland()
+	if season==4:preload("res://art/woodland.gd").new().plant(self)
 	wear_texture=ImageTexture.create_from_image(permanent)
 	stage.mats.earth.set_shader_parameter("wear",wear_texture)
 	var botanical=Trees.material(stage.grain,stage.mats.model.get_shader_parameter("vision"))
@@ -154,6 +156,9 @@ func tree(pos):
 	var k=rng.randf()
 	var palette=["pine","spruce","oak","broadleaf"]
 	if season==2:palette=["broadleaf","oak","broadleaf","spruce"]
+	if season==4:
+		palette=["spruce","pine","oak","broadleaf"]
+		if surface.land.AREA.has_point(Vector2i(p.round())):scale*=1.259
 	if season==1:palette=["pine","pine","spruce","pine"]
 	var tree_kind=palette[int(k*4)]
 	if not surface.land.AREA.has_point(Vector2i(p.round())) and tree_kind in ["broadleaf","oak"] and k>.71:

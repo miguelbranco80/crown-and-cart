@@ -38,7 +38,21 @@ func make_roads():
 		add_road([Vector2(8,20),Vector2(8,23),Vector2(9.5,23.6),Vector2(11.5,22),Vector2(13,20),Vector2(17,19.5)],0.65,side)
 		add_road([Vector2(10,20),Vector2(11,20),Vector2(11.4,17.6),Vector2(12,16),Vector2(13,15)],0.41,side)
 		add_road([Vector2(8,23),Vector2(7,25),Vector2(7,28)],0.39,side)
-		if land.index==2:
+		if land.index==4:
+			var fork=[Vector2(17.,19.5),Vector2(17.,14.),Vector2(19.,10.3)]
+			for x in range(20,41):
+				fork.append(Vector2(x,land.woods_road(x)))
+			fork.append(Vector2(42.,13.4))
+			fork.append(Vector2(42.,19.5))
+			add_road(fork,.623,side)
+			add_road([Vector2(19.,10.3),Vector2(21.,8.)],.33,side)
+		elif land.index==5:
+			add_road([Vector2(17.,19.5),Vector2(24.,19.5),Vector2(30.,19.5)],1.18,side)
+			add_road([Vector2(16.,19.6),Vector2(18.,12.),Vector2(21.,8.7),Vector2(30.,8.7)],.454,side)
+			add_road([Vector2(21.,8.7),Vector2(25.,6.),Vector2(26.,3.1),Vector2(30.,3.1)],.32,side)
+			add_road([Vector2(21.,19.5),Vector2(23.,24.),Vector2(30.,24.)],.49,side)
+			add_road([Vector2(21.,19.5),Vector2(22.,15.),Vector2(30.,15.)],.38,side)
+		elif land.index==2:
 			for z in [7,32]:
 				add_road([Vector2(17,19.5),Vector2(16,lerpf(19.5,z,0.6)),Vector2(19,z),Vector2(25,z+0.4),Vector2(31,z)],0.56,side)
 		else:
@@ -98,6 +112,13 @@ func altitude(p):
 	var edge=minf(29.5-absf(d.x),19.5-absf(d.y))
 	var h=n*0.54+0.11*sin(0.6*p.x)*cos(p.y*0.69)
 	var home=minf(p.distance_to(Vector2(8,20)),p.distance_to(Vector2(51,19)))
+	if land.index==4:
+		var active=smoothstep(6.,12.,home)
+		var waves=sin(d.x*.332)*sin(d.y*.28)+.59*cos(d.x*.203-d.y*.357)
+		h+=active*(.33+.37*waves)
+	elif land.index==5:
+		h=.712*h+.73*upland(d)*smoothstep(1.2,8.,absf(d.x))
+		h*=smoothstep(.37,4.76,absf(d.x))
 	if land.index==3:
 		h=.82*h+upland(d)*1.43
 	h*=0.09+0.91*smoothstep(2.5,9.5,home)

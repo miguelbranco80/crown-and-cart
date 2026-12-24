@@ -75,10 +75,10 @@ func start(source,mask):
 		child.free()
 	surface=source
 	var season=surface.land.index
-	sun.light_color=[Color("ffe5be"),Color("fbeae4"),Color("ffdfa7"),Color("ffe9b8")][season]
-	sun.light_energy=[.85,.694,.819,.814][season]
-	cam.environment.ambient_light_color=[Color("c8d9fb"),Color("bad7fa"),Color("e8d0d6"),Color("c4d7ec")][season]
-	sun.rotation_degrees=Vector3([-43.,-34.,-31.,-52.][season],-58.,0.)
+	sun.light_color=[Color("ffe5be"),Color("fbeae4"),Color("ffdfa7"),Color("ffe9b8"),Color("ffe4a3"),Color("fff0ce")][season]
+	sun.light_energy=[.85,.694,.819,.814,.914,.901][season]
+	cam.environment.ambient_light_color=[Color("c8d9fb"),Color("bad7fa"),Color("e8d0d6"),Color("c4d7ec"),Color("98bfc7"),Color("ded4e9")][season]
+	sun.rotation_degrees=Vector3([-43.,-34.,-31.,-52.,-32.,-47.][season],-58.,0.)
 	for pair in [["earth",Valley],["model",Model],["water",River],["ghost",preload("res://art/ghost.gdshader")]]:
 		var mat=ShaderMaterial.new()
 		mat.shader=pair[1]
@@ -228,7 +228,7 @@ func pick_edge(screen,flat):
 	for y in range(-1,2):
 		for x in range(-1,2):
 			var cell=center_tile+Vector2i(x,y)
-			if not surface.land.AREA.has_point(cell) or surface.land.terrain.get(cell,"") in ["water","rock","pine","ruin"]:continue
+			if not surface.land.AREA.has_point(cell) or surface.land.terrain.get(cell,"") in ["water","rock","pine","ruin","pier"]:continue
 			var error=project(surface.world(cell)).distance_to(screen)
 			if error<best:
 				best=error

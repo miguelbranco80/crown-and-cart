@@ -20,6 +20,8 @@ void fragment(){
 	if (season==1.0) { shade=vec3(0.113,0.242,0.227); sun=vec3(0.511,0.579,0.447); }
 	if (season==2.0) { shade=vec3(0.245,0.36,0.20); sun=vec3(0.78,0.695,0.30); }
 	if (season==3.0) { shade=vec3(0.36,0.36,0.17); sun=vec3(0.88,0.71,0.305); }
+	if (season==4.0) { shade=vec3(.059,.225,.179); sun=vec3(.458,.589,.257); }
+	if (season==5.0) { shade=vec3(.30,.339,.161); sun=vec3(.78,.732,.36); }
 	float hue=0.62*coarse+0.20*patch+0.18*grass;
 	vec3 meadow=mix(shade,sun,smoothstep(0.14,0.85,hue));
 	meadow=mix(meadow,vec3(0.79,0.71,0.38),smoothstep(0.62,0.77,patch+0.23*(grass-0.5))*0.24);
@@ -42,6 +44,25 @@ void fragment(){
 	}
 	float rut=1.-smoothstep(.013,.125,abs(COLOR.r-.70+(rough-.5)*.15));
 	soil*=1.-.13*rut;
+	if(season==4.){
+		soil=mix(soil,vec3(.282,.156,.079)+rough*.296,.71);
+		meadow*=.74+.27*patch+.21*grass;
+	}
+	if(season==5.){
+		// Worn courses of staggered paving stones on the central highway.
+		vec2 q=p*vec2(3.34,4.88)+.075*(vec2(rough,grass)-.5);
+		q.x+=.5*mod(floor(q.y),2.);
+		vec2 joint=abs(fract(q)-.5);
+		float stone=grit(floor(q)*.061);
+		float seam=max(joint.x,joint.y);
+		float bevel=1.-smoothstep(.403,.525,seam);
+		float road=smoothstep(.43,.91,path)*smoothstep(14.,18.,p.x)*(1.-smoothstep(41.,45.,p.x));
+		road*=1.-smoothstep(.77,1.46,abs(p.y-19.5)+.225*(grass-.5));
+		vec3 paved=vec3(.795,.721,.594)*(.53+.49*stone+.173*fleck+.074*grass);
+		paved*=.614+.386*bevel;
+		paved+=vec3(.065)*(1.-smoothstep(.0,.077,abs(fract(q.y)-.402)))*bevel;
+		soil=mix(soil,paved,road);
+	}
 	vec3 c=mix(meadow,soil,path);
 	c=mix(c,vec3(0.66,0.556,0.374)*(.58+.84*grass),smoothstep(0.40,0.91,COLOR.g+rough*0.24));
 	c=mix(c,vec3(0.23,0.36,0.30),1.-smoothstep(-0.68,-0.16,ws.y));

@@ -3,7 +3,7 @@ const Surface=preload("res://art/surface.gd")
 const Land=preload("res://engine/land.gd")
 
 func _init():
-	for i in 4:
+	for i in preload("res://engine/land.gd").TITLES.size():
 		var now=Time.get_ticks_msec()
 		var land=Land.new(i)
 		var s=Surface.new(land)

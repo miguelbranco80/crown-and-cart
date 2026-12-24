@@ -42,7 +42,7 @@ func begin(world):
 	sheet.hide()
 
 func advance(t):
-	var hour=fposmod(t+[.0,22.,53.,174.][season],263.)
+	var hour=fposmod(t+[.0,22.,53.,174.,94.,225.][season],263.)
 	var shower=smoothstep(77.,89.,hour)*(1.-smoothstep(108.,123.,hour))
 	var saturation=smoothstep(81.,109.,hour)*(1.-smoothstep(127.,186.,hour))
 	var snowing=season==1
