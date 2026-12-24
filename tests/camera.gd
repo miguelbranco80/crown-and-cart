@@ -20,13 +20,15 @@ func test():
 				assert(stage.pick_ground(xy).distance_to(p)<0.05)
 	# At a shallow pitch, the deck can project over the river and the
 	# ridge can overlap the road. Round-trip a set of former problem cells.
-	for i in 4:
+	for i in Land.TITLES.size():
 		if i!=0:stage.surface=Surface.new(Land.new(i))
 		var points=[
 			[Vector2(30,6),Vector2(30,32),Vector2(28,31),Vector2(25,13)],
 			[Vector2(32,7),Vector2(20,28)],
 			[Vector2(32,29),Vector2(27,10),Vector2(25,7)],
-			[Vector2(20,32),Vector2(47,32),Vector2(52,32)]
+			[Vector2(20,32),Vector2(47,32),Vector2(52,32)],
+			[Vector2(25,11),Vector2(38,9),Vector2(31,28)],
+			[Vector2(29,10),Vector2(30,19),Vector2(29,25),Vector2(33,30)]
 		][i]
 		for pitch in [.49,.68,1.]:
 			for yaw in [.0,.41,.88,1.45,2.36,3.48,4.15,5.92]:

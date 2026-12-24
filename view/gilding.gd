@@ -3,7 +3,7 @@ extends Node2D
 const TYPE=preload("res://fonts/Cinzel.ttf")
 const ATLAS=preload("res://art/portraits.png")
 const ICONS=["Castle","Hall","Farm","Tower","Stable","Works","Depot","Cart","Pike","Bow","Rider","Ram","Onager"]
-const MAPS=[preload("res://art/map0.png"),preload("res://art/map1.png"),preload("res://art/map2.png"),preload("res://art/map3.png")]
+const MAPS=[preload("res://art/map0.png"),preload("res://art/map1.png"),preload("res://art/map2.png"),preload("res://art/map3.png"),preload("res://art/map4.png"),preload("res://art/map5.png")]
 const INK=Color("0b1018")
 const NAVY=Color("101a26")
 const PANEL=Color("1b2936")

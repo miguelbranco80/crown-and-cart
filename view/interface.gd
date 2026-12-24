@@ -58,9 +58,9 @@ func menu():
 	corners(820,10,449,699,30)
 	label(811,56,"Skirmish",32,WHITE,true,467)
 	label(811,84,"Protect your castle and bring down the rival lord.",15,FAINT,false,467)
-	for i in 4:
-		button(845+i%2*204,105+floori(i/2.)*47,193,39,Land.TITLES[i],"map"+str(i),ui.map_id==i)
-	map_view(ui.preview,873,214,5.7,true)
+	for i in Land.TITLES.size():
+		button(845+i%2*204,99+floori(i/2.)*42,193,36,Land.TITLES[i],"map"+str(i),ui.map_id==i)
+	map_view(ui.preview,891,239,5.1,true)
 	label(816,474,Land.NOTES[ui.map_id],14,WHITE,false,457)
 	box(846,502,116,1,TRIM)
 	box(1126,502,116,1,TRIM)
@@ -83,7 +83,7 @@ func loading():
 	map_view(ui.preview,469,243,5.7,true)
 	label(392,513,ui.loading_text+"…",18,WHITE,true,496)
 	rule(435,541,410,true)
-	label(392,586,["Hold the bridges to control the valley.","Ride around the ridge to flank enemy archers.","Scout both roads around the lake.","Cavalry can catch a retreating cart."][ui.map_id],15,FAINT,false,496)
+	label(392,586,Land.TIPS[ui.map_id],15,FAINT,false,496)
 
 func _draw():
 	mouse = get_global_mouse_position()

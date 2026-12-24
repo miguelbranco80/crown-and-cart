@@ -8,7 +8,7 @@ func _initialize():
 func run():
 	var app = load("res://main.tscn").instantiate()
 	root.add_child(app)
-	for i in 4:
+	for i in preload("res://engine/land.gd").TITLES.size():
 		app.action("map" + str(i))
 		app.action("start")
 		await process_frame
