@@ -88,6 +88,7 @@ func photo_mode(enabled):
 
 func start():
 	state = "battle"
+	sound.urgency=0.
 	photo_mode(false)
 	game = Battle.new(map_id)
 	lord = Lord.new(level)
@@ -160,16 +161,15 @@ func tick_game():
 	game.step()
 	if game.tick % 3 == 0:
 		field.sight()
-	var played_hit = false
 	for e in game.events:
 		var u = e[1]
 		var p = u.pos
 		if e[0] == "strike":
-			if not played_hit and VIEW.has_point(stage.project(stage.surface.world(p))) and field.known(u):
-				sound.play(
-					"arrow" if game.DATA[u.kind].reach > 3 else "clash", -21, 0.86 + 0.05 * (u.id % 7)
-				)
-				played_hit = true
+			var heard=field.visible_cells.has(Vector2i(p.round())) or field.visible_cells.has(Vector2i(e[2].pos.round()))
+			if heard and VIEW.has_point(stage.project(stage.surface.world(p))):
+				sound.engage()
+				var key="ram" if u.kind=="Ram" else "arrow" if game.DATA[u.kind].reach>3 else "clash"
+				sound.play(key,-11. if key=="ram" else -14.,.886+.037*(u.id%7))
 			if field.known(u) or field.known(e[2]):
 				stage.effects.strike(u,e[2])
 			if e[2].side == 0 and e[2].kind in ["Castle", "Cart"] and game.tick - last_alarm > 60:
@@ -181,22 +181,27 @@ func tick_game():
 			if field.known(u):
 				stage.company.retire(u)
 				if VIEW.has_point(stage.project(stage.surface.world(p))):
-					sound.play("fall")
+					sound.play("collapse" if game.DATA[u.kind].has("radius") else "fall",-11.)
 		elif u.side == 0:
 			if e[0] == "ready":
-				sound.play("coin", -20, 0.65)
+				if u.kind=="Rider":
+					sound.play("horse",-14.)
+				else:
+					sound.play("build" if game.DATA[u.kind].has("radius") else "click",-14.,.74)
 				say(u.kind + " ready", 1.5)
 			else:
 				field.add_effect("gold", p)
-				sound.play("coin", -22)
+				sound.play("coin", -17)
 	if game.winner >= 0:
 		state = "over"
 		photo_mode(false)
-		sound.play(74 if game.winner == 0 else 38, -7)
+		sound.urgency=0.
+		sound.play("alarm",-6.,1.22 if game.winner==0 else .74)
 		drag = null
 
 
 func _process(delta):
+	sound.paused=state=="pause" or help or frozen
 	hud.clock += delta
 	hud.queue_redraw()
 	if state == "over":
@@ -239,7 +244,7 @@ func action(key, batch = false):
 	elif key == "sound":
 		sound.enabled = not sound.enabled
 		if not sound.enabled:
-			sound.silence()
+			sound.stop_effects()
 	elif key.begins_with("map"):
 		map_id = int(key[-1])
 		preview = Land.new(map_id)
@@ -260,6 +265,7 @@ func action(key, batch = false):
 		start()
 	elif key == "menu":
 		state = "menu"
+		sound.urgency=0.
 		field.hide()
 		stage.hide()
 	elif key == "pause":
