@@ -43,6 +43,8 @@ func make_roads():
 				add_road([Vector2(17,19.5),Vector2(16,lerpf(19.5,z,0.6)),Vector2(19,z),Vector2(25,z+0.4),Vector2(31,z)],0.56,side)
 		else:
 			add_road([Vector2(17,19.5),Vector2(21,20.1),Vector2(26,19.5),Vector2(30,19.5)],0.65,side)
+		if land.index==3:
+			add_road([Vector2(21,20),Vector2(23.3,17.8),Vector2(24.,16.),Vector2(24.,13.8),Vector2(22,7)],.27,side)
 		if land.index==0:
 			for z in [6.5,32.5]:
 				add_road([Vector2(18,19.5),Vector2(16.5,lerpf(19.5,z,0.46)),Vector2(20,z),Vector2(30,z)],0.32,side)

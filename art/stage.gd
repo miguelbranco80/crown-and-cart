@@ -98,6 +98,7 @@ func start(source,mask):
 		wetlands.attach(fixed,mats.model,"Water lilies",false)
 	pasture=preload("res://art/pasture.gd").new()
 	pasture.paint(self)
+	preload("res://art/abbey.gd").new(1151).install(self)
 	var spans=preload("res://art/crossings.gd").new()
 	spans.make(surface)
 	spans.attach(fixed,mats.model,"Crossings")
@@ -205,7 +206,7 @@ func pick_edge(screen,flat):
 	for y in range(-1,2):
 		for x in range(-1,2):
 			var cell=center_tile+Vector2i(x,y)
-			if not surface.land.AREA.has_point(cell) or surface.land.terrain.get(cell,"") in ["water","rock","pine"]:continue
+			if not surface.land.AREA.has_point(cell) or surface.land.terrain.get(cell,"") in ["water","rock","pine","ruin"]:continue
 			var error=project(surface.world(cell)).distance_to(screen)
 			if error<best:
 				best=error

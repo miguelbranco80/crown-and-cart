@@ -77,6 +77,7 @@ func paint(stage):
 	for coord in surface.land.terrain:
 		var tile=surface.land.terrain[coord]
 		var p=Vector2(coord)
+		if tile=="ruin":stamp(permanent,p,2.15,.79,.451)
 		if tile=="pine":
 			tree(p)
 		if tile=="rock":

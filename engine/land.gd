@@ -11,6 +11,7 @@ const NOTES = [
 ]
 const DIRS = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
 var terrain := {}
+var ruins := []
 var occupied := {}
 var routes := {}
 var mines := {}
@@ -37,6 +38,14 @@ func _init(which: int):
 				3:
 					if absf(d.x) < 6 and absf(d.y) > 14:
 						terrain[p] = "rock"
+	if which==3:
+		# A broken arch and a half-buried nave on each flank. The two
+		# footprints always leave the road and both mining routes open.
+		for p in [Vector2i(24,15),Vector2i(35,24)]:
+			ruins.append(p)
+			terrain[p+Vector2i.LEFT]="ruin"
+			terrain[p+Vector2i.RIGHT]="ruin"
+			terrain[p]="arch"
 	var woods = [Vector2i(3, 10), Vector2i(14, 31), Vector2i(20, 14), Vector2i(24, 3), Vector2i(6, 37)]
 	if which == 3:
 		woods = [Vector2i(12, 4), Vector2i(15, 35), Vector2i(2, 26)]
@@ -68,7 +77,7 @@ func mirror(p):
 
 
 func free_tile(p):
-	return AREA.has_point(p) and terrain.get(p, "bridge") == "bridge" and not occupied.has(p) and not mines.has(p)
+	return AREA.has_point(p) and terrain.get(p, "bridge") in ["bridge","arch"] and not occupied.has(p) and not mines.has(p)
 
 
 func footprint(p, radius):
