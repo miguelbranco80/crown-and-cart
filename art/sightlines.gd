@@ -58,7 +58,7 @@ func update(field):
 		if RULES[actor.kind].has("radius") or not field.known(actor):continue
 		var model=stage.company.actors.get(actor.id)
 		if not model or not model.visible:continue
-		var big=actor.kind in ["Rider","Cart","Ram"]
+		var big=actor.kind in ["Rider","Cart","Ram","Onager"]
 		var p=model.position+Vector3.UP*(.69 if big else .49)
 		var center=Vector2i((stage.project(p)*.2).round())
 		var r=clampi(ceili(stage.pixels*(.237 if big else .166)),4,49)

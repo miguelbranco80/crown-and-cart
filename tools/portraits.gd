@@ -25,13 +25,13 @@ func capture():
 		quit(1)
 		return
 	root.content_scale_mode=Window.CONTENT_SCALE_MODE_DISABLED
-	root.size=Vector2i(CELL*4,CELL*3)
+	root.size=Vector2i(CELL*4,CELL*4)
 	root.transparent_bg=true
 	root.msaa_3d=Viewport.MSAA_4X
 	var stage=Stage.new()
 	root.add_child(stage)
 	var camera=stage.cam
-	camera.size=3.
+	camera.size=4.
 	camera.position=Vector3(0,0,10)
 	camera.environment.background_color=Color(0,0,0,0)
 	camera.environment.ambient_light_energy=.622
@@ -47,15 +47,15 @@ func capture():
 		stage.add_child(actor)
 		var portrait=kind in ["Pike","Rider","Bow"]
 		if kind=="Farm":actor.get_child(0).rotation.z=.58
-		if kind in ["Pike","Rider","Bow","Ram","Cart"]:
+		if kind in ["Pike","Rider","Bow","Ram","Cart","Onager"]:
 			actor.pose(3.,.07,.0,0.,.24 if portrait else 0.,true)
-		var yaw=.96 if kind in ["Cart","Rider","Ram"] else -.79 if portrait else -.556
+		var yaw=.96 if kind in ["Cart","Rider","Ram","Onager"] else -.79 if portrait else -.556
 		actor.basis=Basis(Vector3.RIGHT,.256 if portrait else .485)*Basis(Vector3.UP,yaw)
 		first=true
 		measure(actor)
 		var ratio=.965/maxf(bounds.size.x,bounds.size.y)
 		actor.scale*=ratio
-		var xy=Vector2(i%4-1.5,1.-floorf(i/4.))-bounds.get_center()*ratio
+		var xy=Vector2(i%4-1.5,1.5-floorf(i/4.))-bounds.get_center()*ratio
 		actor.position=Vector3(xy.x,xy.y,0.)
 	await process_frame
 	await process_frame

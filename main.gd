@@ -184,8 +184,25 @@ func tick_game():
 	if game.tick % 3 == 0:
 		field.sight()
 	for e in game.events:
+		if e[0]=="impact":
+			var aim=e[1].aim
+			if field.visible_cells.has(Vector2i(aim.round())):
+				stage.effects.impact(e[1])
+				if VIEW.has_point(stage.project(stage.surface.world(aim))):sound.play("ram",-10.,.76)
+			continue
 		var u = e[1]
 		var p = u.pos
+		if e[0]=="launch":
+			if field.known(u) and VIEW.has_point(stage.project(stage.surface.world(p))):
+				sound.play("build",-12.,.57)
+				sound.engage()
+			continue
+		if e[0]=="bombard":
+			if u.side==0 and game.tick-last_alarm>60:
+				last_alarm=game.tick
+				sound.play("alarm",-11.)
+				say("Stone throwers are shelling your "+u.kind+"!")
+			continue
 		if e[0] == "strike":
 			var heard=field.visible_cells.has(Vector2i(p.round())) or field.visible_cells.has(Vector2i(e[2].pos.round()))
 			if heard and VIEW.has_point(stage.project(stage.surface.world(p))):
@@ -347,7 +364,7 @@ func action(key, batch = false):
 		marching = false
 		selected.clear()
 		for u in game.actors.values():
-			if u.side == 0 and u.kind in ["Pike", "Bow", "Rider", "Ram"]:
+			if u.side == 0 and u.kind in Battle.Rules.FIGHTERS:
 				selected.append(u.id)
 
 

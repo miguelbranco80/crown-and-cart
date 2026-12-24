@@ -59,7 +59,10 @@ func refresh(field):
 				if d.has("damage") and ui.selected.has(u.id):
 					mark(rings,p,d.reach,GOLD,2.04,true)
 			else:
-				mark(rings,p,.61 if u.kind in ["Ram","Cart","Rider"] else .37,tint)
+				mark(rings,p,.61 if u.kind in ["Ram","Cart","Rider","Onager"] else .37,tint)
+				if u.kind=="Onager" and ui.selected.has(u.id) and (ui.selected.size()==1 or ui.hover==u.id):
+					mark(rings,p,d.reach,GOLD,1.83,true)
+					mark(rings,p,d.minimum,Color("ff936ed4"),1.68,true)
 		if ui.placing!="" and ui.over_field():
 			placement(field,ui.cursor_cell())
 	rings.end()

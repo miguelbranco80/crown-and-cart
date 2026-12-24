@@ -18,6 +18,7 @@ var mist
 var glow
 var fire
 var atmosphere
+var stones
 var shafts
 var shards
 var projectiles=[]
@@ -53,7 +54,10 @@ func reset(world):
 	heat.shader=preload("res://art/fire.gdshader")
 	heat.set_shader_parameter("grain",stage.grain)
 	fire=Batch.new(self,heat,QuadMesh.new(),176)
-	batches=[mist,glow,fire,shafts,shards]
+	var rock=Kit.new()
+	rock.oval(Vector3.ZERO,Vector3.ONE*.153,Color("67594c"),9,6,.16)
+	stones=Batch.new(self,stage.mats.model,rock.mesh(),128)
+	batches=[mist,glow,fire,shafts,shards,stones]
 	atmosphere=preload("res://art/atmosphere.gd").new(self)
 
 func drift(speed:float):
@@ -159,6 +163,49 @@ func settle(dt):
 			node.position=body.p+U*(tip*.106-smoothstep(.64,1.,t)*.59)
 			node.scale=Vector3.ONE*(1.-.96*smoothstep(.72,1.,t))
 
+# The simulation aims at a footprint. Draw the strike on the wall facing
+# the battery, even if the target has since moved or been demolished.
+func strike_point(shell):
+	var r=Rules.DATA[shell.target_kind].get("radius",-1)
+	if r<0:return stage.surface.world(shell.aim,.24)
+	var dir=shell.aim.direction_to(shell.from)
+	var front=dir*(r+.39)/maxf(.707,maxf(absf(dir.x),absf(dir.y)))
+	var pos=stage.surface.world(shell.aim,1.88 if r==2 else 1.37 if r==0 else 1.08)
+	return pos+Vector3(front.x,0.,front.y)
+
+func rock_path(shell,t):
+	var start=stage.surface.world(shell.from,1.39)
+	var end=strike_point(shell)
+	var dir=start.direction_to(end)
+	var apex=start.distance_to(end)*.34+.64
+	return (start+dir*.395).lerp(end,t)+U*(4.*t*(1.-t)*apex)
+
+func volleys(field):
+	for shell in field.game.missiles:
+		var tick=field.game.tick-shell.start+field.blend
+		var t=clampf((tick-.92)/(shell.steps-.92),0.,1.)
+		if t<=.0:continue
+		var p=rock_path(shell,t)
+		var cell=Vector2i(roundi(p.x),roundi(p.z))
+		if shell.side!=0 and not field.visible_cells.has(cell):continue
+		stones.put(p,Basis(Vector3(.61,.48,.19).normalized(),t*15.),Color.WHITE)
+		var shadow=stage.surface.world(Vector2(p.x,p.z),.061)
+		mist.put(shadow,Basis(Vector3.RIGHT*.66,Vector3.FORWARD*.66,U),Color("1d151485"))
+		for j in 8:
+			var smoke=rock_path(shell,maxf(0.,t-.014*(j+1)))
+			mist.puff(smoke,.193+j*.021,Color(DUST,.33-j*.039),1.,t,j*.117)
+		var fringe=rock_path(shell,maxf(.0,t-.094))
+		glow.streak(p,fringe,.061,Color("ffcc7977"))
+
+func impact(shell):
+	var where=strike_point(shell)
+	if not DETAIL.grow(260).has_point(stage.project(where)):return
+	burst(where,true)
+	for i in 16:
+		var v=drift(rng.randf_range(.74,1.93))+U*rng.randf_range(.24,1.5)
+		emit("puff",where,v,.94,1.29,Color(DUST,.84))
+		emit("chip",where,v*2.5,.72,rng.randf_range(.055,.131),Color("826d53"),9.8)
+
 func draw_particles(dt):
 	for i in range(particles.size()-1,-1,-1):
 		var a=particles[i]
@@ -186,7 +233,9 @@ func draw_particles(dt):
 
 func update(field,dt):
 	for batch in batches:batch.begin(stage.cam)
-	if field:atmosphere.draw(field,dt)
+	if field:
+		atmosphere.draw(field,dt)
+		volleys(field)
 	draw_particles(dt)
 	trajectories(dt)
 	settle(dt)

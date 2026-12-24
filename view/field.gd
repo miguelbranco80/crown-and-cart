@@ -1,6 +1,6 @@
 extends Node2D
 const DATA=preload("res://engine/rules.gd").DATA
-const HEIGHTS={"Castle":4.7,"Tower":3.2,"Hall":2.7,"Farm":2.86,"Depot":1.92,"Stable":1.96,"Works":2.82,"Pike":1.42,"Bow":1.02,"Rider":1.75,"Ram":.94,"Cart":.99}
+const HEIGHTS={"Castle":4.7,"Tower":3.2,"Hall":2.7,"Farm":2.86,"Depot":1.92,"Stable":1.96,"Works":2.82,"Pike":1.42,"Bow":1.02,"Rider":1.75,"Ram":.94,"Onager":1.51,"Cart":.99}
 const INK=Color("16181f")
 const GOLD=Color("f6c964")
 const MINT=Color("a4ffca")
@@ -26,7 +26,7 @@ func sight():
 	for u in game.actors.values():
 		if u.side != 0:
 			continue
-		var r = 11 if u.kind == "Castle" else 9 if u.kind in ["Rider", "Tower"] else 7
+		var r = 11 if u.kind in ["Castle","Onager"] else 9 if u.kind in ["Rider", "Tower"] else 7
 		var center = Vector2i(u.pos.round())
 		for y in range(maxi(0, center.y - r), mini(40, center.y + r + 1)):
 			for x in range(maxi(0, center.x - r), mini(60, center.x + r + 1)):
@@ -68,7 +68,7 @@ func pick(screen):
 				best=2.+base.length()
 				result=u
 		else:
-			var wide=u.kind in ["Rider","Ram","Cart"]
+			var wide=u.kind in ["Rider","Ram","Cart","Onager"]
 			var scale=Vector2(.59 if wide else .33,.7 if wide else .47)
 			var score=((local+Vector2(0,scale.y*.61))/scale).length()
 			if score<1.13 and score<best:

@@ -318,7 +318,7 @@ func strike(u, v):
 	var d = DATA[u.kind]
 	u.cool = d.delay
 	if d.has("flight"):
-		var shell={source=u.id,side=u.side,kind=u.kind,from=u.pos,aim=v.pos,start=tick,steps=roundi(d.flight/DT)}
+		var shell={source=u.id,side=u.side,kind=u.kind,from=u.pos,aim=v.pos,target_kind=v.kind,start=tick,steps=roundi(d.flight/DT)}
 		missiles.append(shell)
 		events.append(["launch",u,shell])
 		return

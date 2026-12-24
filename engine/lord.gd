@@ -10,7 +10,7 @@ const PLANS = [
 	["Tower", Vector2i(6, -4)],
 	["Farm", Vector2i(-5, -7)]
 ]
-const LINEUP = ["Pike", "Bow", "Pike", "Rider", "Ram", "Bow", "Rider", "Ram"]
+const LINEUP = ["Pike", "Bow", "Pike", "Rider", "Ram", "Bow", "Rider", "Ram", "Onager", "Pike"]
 var side: int
 var level: int
 var next_wave: int
@@ -34,7 +34,7 @@ func think(game):
 	var keep = game.castles[side]
 	var army = []
 	for u in game.actors.values():
-		if u.side == side and u.kind in ["Bow", "Pike", "Rider", "Ram"]:
+		if u.side == side and u.kind in game.Rules.FIGHTERS:
 			army.append(u)
 	if level > 0:
 		raid_mines(game, army)
@@ -51,7 +51,7 @@ func think(game):
 		for u in army:
 			if scouts.has(u.id):
 				continue
-			if u.kind == "Ram":
+			if u.kind in ["Ram","Onager"]:
 				game.order([u], "attack", null, enemy.id)
 			else:
 				u.mode = "assault"

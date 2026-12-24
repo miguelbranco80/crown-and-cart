@@ -2,7 +2,7 @@ extends Node2D
 ## Shared drawing kit for the skirmish menu, command panel and field guide.
 const TYPE=preload("res://fonts/Cinzel.ttf")
 const ATLAS=preload("res://art/portraits.png")
-const ICONS=["Castle","Hall","Farm","Tower","Stable","Works","Depot","Cart","Pike","Bow","Rider","Ram"]
+const ICONS=["Castle","Hall","Farm","Tower","Stable","Works","Depot","Cart","Pike","Bow","Rider","Ram","Onager"]
 const MAPS=[preload("res://art/map0.png"),preload("res://art/map1.png"),preload("res://art/map2.png"),preload("res://art/map3.png")]
 const INK=Color("0b1018")
 const NAVY=Color("101a26")

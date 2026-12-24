@@ -70,7 +70,7 @@ func site(u,at,hp,dt):
 
 func feet(u,node,dt):
 	var p=node.position
-	var long_body=u.kind in ["Ram","Cart","Rider"]
+	var long_body=u.kind in ["Ram","Cart","Rider","Onager"]
 	var scale=Vector3(.95,1.43,1.) if long_body else Vector3(.698,.61,1.)
 	var along=node.basis.z
 	var axis=Basis(node.basis.x,-along,U).scaled_local(scale)

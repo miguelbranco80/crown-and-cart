@@ -117,7 +117,7 @@ func card(kind, x, y):
 	box(x+2,y+2,48,51,Color("00061771"))
 	portrait(kind,pt,Color("bdbbbb") if locked and not hover else Color.WHITE)
 	if locked and not hover:box(x+1,y+1,50,53,Color("15172328"))
-	label(x+53,y+23,kind,15,FAINT if locked else WHITE)
+	label(x+53,y+23,kind,14 if kind=="Onager" else 15,FAINT if locked else WHITE)
 	gold_coin(x+59,y+38,5.2)
 	label(x+69,y+43,str(d.cost),14,FAINT if locked else GOLD)
 	if d.has("from"):
@@ -324,7 +324,7 @@ func guide():
 		["Build your base", "Your cart hauls gold automatically. Place a Hall near your castle."],
 		["Grow your army", "Use Train to queue troops. Farms feed 10 more units each."],
 		["Take the field", "Drag over troops to select. Right-click ground to move or a foe to attack."],
-		["Break defenses", "Pikes stop riders. Riders chase bows. Rams batter buildings."],
+		["Break defenses", "Pikes stop riders. Rams batter buildings. Onagers outrange towers."],
 		["Expand", "Place depots near mines. Send carts to a mine with a right-click."],
 		["Manage production", "Select a building to cancel the last unit or right-click to set a rally."],
 		["Move the camera", "WASD, arrows or middle drag. Scroll to zoom. H returns home."],
