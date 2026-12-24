@@ -6,7 +6,7 @@ var gpu=MultiMesh.new()
 var count=0
 var facing=Basis.IDENTITY
 
-func _init(parent,material,mesh,capacity:int):
+func _init(parent,material,mesh,capacity:int,shadow=false):
 	gpu.transform_format=MultiMesh.TRANSFORM_3D
 	gpu.use_colors=true
 	gpu.use_custom_data=true
@@ -16,7 +16,7 @@ func _init(parent,material,mesh,capacity:int):
 	var draw=MultiMeshInstance3D.new()
 	draw.multimesh=gpu
 	draw.material_override=material
-	draw.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	draw.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(draw)
 
 func begin(camera):
