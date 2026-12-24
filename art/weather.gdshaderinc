@@ -43,3 +43,7 @@ bool obscures(vec3 world) {
 	float n=fract(52.982*fract(dot(pixel,vec2(.06711,.00584))));
 	return n<density;
 }
+
+float wave_height(vec2 p){
+	return .015*sin(seconds*2.+p.y*7.)+.011*sin(seconds*4.+p.x*6.);
+}

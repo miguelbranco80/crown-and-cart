@@ -91,6 +91,9 @@ func start(source,mask):
 		fixed.add_child(earth)
 	if surface.land.index in [0,2]:
 		make_river()
+		var wetlands=preload("res://art/wetlands.gd").new(850+season)
+		wetlands.make(surface)
+		wetlands.attach(fixed,mats.model,"Water lilies",false)
 	pasture=preload("res://art/pasture.gd").new()
 	pasture.paint(self)
 	var spans=preload("res://art/crossings.gd").new()

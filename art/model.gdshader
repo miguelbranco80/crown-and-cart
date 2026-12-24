@@ -5,7 +5,9 @@ uniform bool clear_view=false;
 void vertex(){
 	local=VERTEX;
 	ws=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
-	if(UV.x>5.5 && UV.x<6.5) {
+	if(UV.x>8.5 && UV.x<9.5) {
+		VERTEX.y+=wave_height(ws.xz);
+	} else if(UV.x>5.5 && UV.x<6.5) {
 		VERTEX.x+=UV.y*(sin(seconds*1.83+ws.x+ws.z)*0.055+0.019*sin(seconds*3.83+ws.y*2.));
 	} else if(UV.x>6.5 && UV.x<7.5) {
 		VERTEX.z+=UV.y*(sin(seconds*5.-ws.x*7.+ws.y*1.5)*0.097+sin(seconds*9.-ws.x*10.)*0.027);

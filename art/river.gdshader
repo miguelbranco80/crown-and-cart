@@ -8,7 +8,7 @@ uniform bool reflections=true;
 
 void vertex(){
 	ws=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
-	VERTEX.y+=0.015*sin(seconds*2.0+ws.z*7.)+0.011*sin(seconds*4.+ws.x*6.);
+	VERTEX.y+=wave_height(ws.xz);
 }
 
 // Linearize the shore in the direction of the eye for a short reflection.
@@ -20,6 +20,18 @@ float coast(vec2 q){
 	return (length(d/vec2(11.,10.))-1.)*10.-.4*sin(q.x+q.y);
 }
 
+// Ripples expand from staggered points, breaking the reflections and
+// catching light on the forward lip. No particle cost off the water.
+vec2 rings(vec2 p) {
+	vec2 cell=floor(p);
+	float seed=fract(sin(dot(cell,vec2(12.14,74.83)))*569.31);
+	float t=fract(seconds*.124+seed*13.7)*2.53;
+	vec2 off=fract(p)-vec2(.347+seed*.293,.5+.144*cos(seed*14.));
+	float wave=length(off)-(.221+.11*seed)*t;
+	float weight=smoothstep(.0,.12,t)*(1.-smoothstep(.32,.93,t));
+	float rip=sin(wave*147.)*(1.-smoothstep(.009,.072,abs(wave)))*weight*.36;
+	return vec2(rip*(.55+off.y),max(.0,rip));
+}
 void fragment(){
 	vec2 p=ws.xz;
 	float drift=seconds*(season<1.?.14:.041);
@@ -31,15 +43,24 @@ void fragment(){
 	float crest=sin(p.y*13.1+p.x*2.3+a*23.+seconds*1.4);
 	float dist=coast(p);
 	float bank=COLOR.r;
-	float sky=clamp(broad*.56+a*.36+b*.31,.0,1.);
-	vec3 deep=vec3(.039,.309,.384);
-	vec3 pale=vec3(.243,.57,.632);
+	vec2 ring=rings(p*.298+vec2(.41,0.)+.009*vec2(a,b));
+	vec2 cross_chop=vec2(p.x+.28*sin(p.y*.29),p.y-drift*1.42);
+	float current=grit(cross_chop*vec2(.27,.035)+b*.056+.02*ring.x);
+	float sky=clamp(broad*.77+a*.21+b*.128+.136*current,.0,1.);
+	vec3 deep=vec3(.024,.244,.296);
+	vec3 pale=vec3(.229,.664,.622);
 	vec3 c=mix(deep,pale,smoothstep(.0,1.21,sky));
-	c=mix(c,vec3(.29,.785,.715),bank*.72);
+	if(season<1.){
+		c=mix(c,vec3(.323,.756,.86),.21+.46*smoothstep(.59,.81,current));
+	} else {
+		c=mix(c,vec3(.052,.287,.352),.24);
+	}
+	c=mix(c,vec3(.36,.744,.649),bank*.75);
+	c+=ring.x*vec3(.39,.43,.53);
 	if(reflections){
 		float shore=max(.0,-dist)/max(.024,coast(p-bearing)-dist);
 		float fade=(1.-smoothstep(.4,3.83,shore))*smoothstep(.0,.068,water_scale);
-		vec2 off=vec2((ripple-.5)*.034,-shore*water_scale*2.+(a+b-1.)*.031);
+		vec2 off=vec2((ripple-.5)*.025+ring.x*.016,-shore*water_scale*2.+(a+b-1.)*.031);
 		float in_frame=smoothstep(.0,.06,SCREEN_UV.y+off.y);
 		vec2 clip=clamp(SCREEN_UV+off,vec2(.002),vec2(.998));
 		vec3 tree=textureLod(shore_scene,clip,0.).rgb;
@@ -48,8 +69,9 @@ void fragment(){
 	float foam=sin(dist*25.+3.6*seconds+3.*b);
 	float chop=smoothstep(.57,.96,foam)*smoothstep(.36,.615,ripple);
 	c+=vec3(.289,.33,.304)*chop*bank;
-	float glare=smoothstep(.604,.689,ripple*.53+a*.36+.11*b+.034*crest);
-	float glint=glare*1.13+smoothstep(.707,.831,b+.03*crest)*.58;
+	float strand=sin(dot(p,bearing)*33.+3.46*a+5.2*seconds+7.*b);
+	float glare=smoothstep(.615,.724,ripple*.57+a*.29+.14*b+.049*strand+.037*crest);
+	float glint=glare*.94+smoothstep(.747,.86,b+.061*crest)*.46+ring.y*.35;
 	ALBEDO=finish_color(c,p);
 	EMISSION=sight(p)*vec3(.76,.89,1.)*glint;
 	NORMAL=normalize(NORMAL+vec3((a-.5)*.33,(b-.5)*.41,.0));
