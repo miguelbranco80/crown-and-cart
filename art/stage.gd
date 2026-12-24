@@ -17,7 +17,7 @@ var mats={}
 var last_focus=[]
 var groves=[]
 var fixed=Node3D.new()
-var field
+var quality=2
 var yaw=deg_to_rad(29)
 var pitch=deg_to_rad(39)
 var pixels=66.0
@@ -81,6 +81,7 @@ func start(source,mask):
 		mat.set_shader_parameter("vision",mask)
 		mat.set_shader_parameter("season",float(surface.land.index))
 		mats[pair[0]]=mat
+	mats.water.set_shader_parameter("reflections",quality>0)
 	markers.reset(self)
 	for patch in surface.terrain_tiles():
 		var earth=MeshInstance3D.new()
@@ -130,6 +131,9 @@ func focus(pos:Vector2,zoom:float):
 	down=Vector2(sin(yaw),cos(yaw))
 	var mid=pos+plane_delta(Vector2(640,360)-center)
 	cam.size=720.0/pixels
+	if mats.has("water"):
+		mats.water.set_shader_parameter("bearing",down)
+		mats.water.set_shader_parameter("water_scale",sin(pitch)/cam.size)
 	var dir=Vector3(down.x*cos(pitch),sin(pitch),down.y*cos(pitch))
 	cam.position=Vector3(mid.x,0,mid.y)+dir*44.0
 	cam.look_at(Vector3(mid.x,0,mid.y),Vector3.UP)

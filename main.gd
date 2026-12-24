@@ -79,6 +79,8 @@ func _ready():
 
 func set_quality(value):
 	quality=value
+	stage.quality=quality
+	if stage.mats.has("water"):stage.mats.water.set_shader_parameter("reflections",quality>0)
 	glaze.set_shader_parameter("bloom",quality==2)
 	finish.visible=not light_menu if state=="menu" else quality>0
 	var viewport=get_viewport()
