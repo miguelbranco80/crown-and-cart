@@ -3,7 +3,7 @@ config_version=5
 [application]
 config/name="Crown & Cart"
 config/icon="res://crest.svg"
-config/version="1.0.0"
+config/version="2.0.0"
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0.067,0.129,0.169,1)
 run/main_scene="res://main.tscn"
