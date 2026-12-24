@@ -98,6 +98,7 @@ func start(source, mask):
 		mat.set_shader_parameter("season", float(surface.land.index))
 		mats[pair[0]] = mat
 	mats.water.set_shader_parameter("reflections", quality > 0)
+	mats.earth.set_shader_parameter("soil_grain", preload("res://art/soil.png"))
 	markers.reset(self)
 	for patch in surface.terrain_tiles():
 		var earth = MeshInstance3D.new()

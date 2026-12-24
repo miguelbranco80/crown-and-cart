@@ -1,5 +1,7 @@
 shader_type spatial;
 uniform float wet=0.;
+uniform sampler2D soil_grain:repeat_enable,filter_linear_mipmap_anisotropic;
+
 #include "res://art/weather.gdshaderinc"
 uniform sampler2D wear: repeat_disable,filter_linear;
 void vertex() {
@@ -32,7 +34,21 @@ void fragment(){
 	float edge=COLOR.r+0.56*(rough-0.5)+0.15*(coarse-0.5);
 	vec3 soil=mix(vec3(0.475,0.31,0.19),vec3(0.846,0.694,0.465),0.78*rough+0.22*patch);
 	soil*=1.-0.11*smoothstep(0.66,0.73,edge)*(1.-smoothstep(0.8,0.91,edge));
+	// Red records blades of cut grass, green holds the mineral chips
+	// and blue gives small variations in hue. Sample a second octave
+	// obliquely so the same cluster doesn't repeat on long roads.
+	vec3 bits=texture(soil_grain,p*.246).rgb;
+	vec3 bits2=texture(soil_grain,vec2(p.x-.7*p.y,p.y+.7*p.x)*.489).rgb;
+	vec3 fine=(bits-.5)*.78+(bits2-.5)*.44;
+	// Coarser scales need a quieter backdrop under troops and health bars.
+	float footprint=max(length(dFdx(p)),length(dFdy(p)));
+	float detail_strength=1.-.247*smoothstep(.012,.039,footprint);
+	edge+=detail_strength*(.31*fine.r-.18*fine.g+.046*fine.b);
 	float path=smoothstep(.16,.65,edge);
+	float tuft=smoothstep(.31,.72,grass*.67+patch*.33);
+	float light=1.+fine.r*(.68+tuft*.35);
+	float glints=smoothstep(.087,.31,fine.r);
+	meadow=mix(meadow,meadow*light+vec3(.083,.074,.019)*glints,detail_strength);
 	if(season==1.0){
 		float drift=.28*coarse+.43*patch+.20*grass+.09*fleck;
 		float ridge=1.-smoothstep(2.,11.,abs(p.x-29.5));
@@ -44,6 +60,10 @@ void fragment(){
 	}
 	float rut=1.-smoothstep(.013,.125,abs(COLOR.r-.70+(rough-.5)*.15));
 	soil*=1.-.13*rut;
+	float groove=abs(COLOR.r-.683+.11*(rough-.5)+.141*fine.g);
+	float cut=1.-smoothstep(.023,.11,groove);
+	float shoulder=1.-smoothstep(.018,.078,abs(groove-.146));
+	soil*=1.+detail_strength*(fine.g*.586+.123*fine.b+shoulder*.068-cut*.118);
 	if(season==4.){
 		soil=mix(soil,vec3(.282,.156,.079)+rough*.296,.71);
 		meadow*=.74+.27*patch+.21*grass;
@@ -71,6 +91,12 @@ void fragment(){
 	vec3 tread=texture(wear,(p+0.5)/vec2(60.,40.)).rgb;
 	c=mix(c,soil*(0.65+0.4*rough),smoothstep(0.05,0.50,tread.g+0.37*(rough-0.5)));
 	c*=1.-0.61*tread.r;
+	float edge_dark=1.-smoothstep(.077,.357,abs(edge-.483));
+	c*=1.+detail_strength*(.059*fine.b-.125*edge_dark*meadow.g);
+	// Keep relief tied to world coordinates as the camera turns.
+	vec2 bump=mix(vec2(fine.r,fine.b),vec2(fine.g,fine.b),path);
+	vec3 nb=mat3(VIEW_MATRIX)*vec3(bump.x,0.,bump.y);
+	NORMAL=normalize(NORMAL+nb*.431*detail_strength);
 	float puddle=smoothstep(.657,.795,.58*patch+.31*grass+.283*coarse+.114*path);
 	float pool=wet*puddle*smoothstep(.902,.987,normal_ws.y)*(.511+.489*path);
 	c*=1.-wet*(.05+.16*path);

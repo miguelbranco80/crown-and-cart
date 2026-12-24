@@ -92,7 +92,7 @@ With the matching Godot 4.7.2 export templates installed, run `./build.sh` for e
 
 ### Render assets and footage
 
-The project includes the portraits, title background and minimaps. After changing models or terrain, regenerate them with a graphics driver, then reimport.
+The project includes the portraits, title background and minimaps. The ground uses a seamless texture baked by `godot --headless --script tools/soil.gd`. After changing models or terrain, regenerate the previews with a graphics driver, then reimport.
 
 ```sh
 godot --audio-driver Dummy --script tools/portraits.gd
