@@ -119,6 +119,13 @@ func minimap():
 				Color("51beff") if u.side == 0 else Color("ff634e"),
 				WHITE if ui.selected.has(u.id) else INK
 			)
+	if ui.distress!=null and ui.game.tick-ui.last_alarm<120:
+		var v=ui.MAP.position+(ui.distress+Vector2.ONE*.5)*4.
+		var edge=minf(minf(v.x-ui.MAP.position.x,ui.MAP.end.x-v.x),minf(v.y-ui.MAP.position.y,ui.MAP.end.y-v.y))
+		var t=fposmod(clock,1.)
+		var radius=minf(4.+t*12.,maxf(edge,6.))
+		draw_arc(v,radius,0.,TAU,32,Color(INK,1.-t),4.,true)
+		draw_arc(v,radius,0.,TAU,32,Color(RED,1.-t),2.,true)
 	var path=ui.field.route()
 	var last=null
 	for wp in path:
@@ -235,12 +242,20 @@ func info():
 		var counts = {}
 		for a in army:
 			counts[a.kind] = counts.get(a.kind, 0) + 1
-		var names = []
-		for kind in counts:
-			names.append("%d %s" % [counts[kind], kind])
-		draw_multiline_string(
-			ThemeDB.fallback_font, Vector2(1020, 552), "   ".join(names), 0, 240, 15, -1, FAINT
-		)
+		var left=1020
+		for kind in g.Rules.UNITS:
+			if not counts.has(kind):continue
+			var rect=Rect2(left,532,37,50)
+			var hot=rect.has_point(mouse)
+			plate(rect,false,false,hot)
+			portrait(kind,Rect2(left+1,533,34,33))
+			label(left,579,counts[kind],13,LIGHT,false,37)
+			buttons.append([rect,"filter_"+kind])
+			left+=40
+		if counts.size()==1 and counts.has("Cart"):
+			button(1020,599,240,35,"Gather gold","harvest")
+			button(1020,646,240,35,"Stop   X","hold")
+			return
 	button(1020, 599, 240, 35, "Attack-move   Q", "march", ui.marching)
 	button(1020, 646, 240, 35, "Hold position   X", "hold")
 
@@ -314,6 +329,10 @@ func battle():
 			"Gold mine    •    %d gold remaining    •    Right-click with a cart to gather"
 			% g.land.mines[ui.ore]
 		)
+	for b in buttons:
+		if b[1].begins_with("filter_") and b[0].has_point(mouse):
+			message=b[1].trim_prefix("filter_")+"    •    Click to select only this type    •    Shift-click to remove it"
+			break
 	label(36,706,message,15,WHITE)
 	if hovered != "":
 		var d = g.DATA[hovered]
@@ -357,9 +376,9 @@ func guide():
 		["Break defenses", "Pikes stop riders. Rams batter buildings. Onagers outrange towers."],
 		["Expand", "Place depots near mines. Send carts to a mine with a right-click."],
 		["Manage production", "Select a building to cancel the last unit or right-click to set a rally."],
-		["Move the camera", "WASD, arrows or middle drag. Scroll to zoom. H returns home."],
+		["Move the camera", "WASD or middle drag. Scroll to zoom. H for home. V for the last attack."],
 		["Give orders", "Q then click to attack-move. X holds ground. F selects all fighters."],
-		["Groups", "Shift-click adds to selection. Ctrl + 0–9 saves a group. Tap its number."],
+		["Groups", "Ctrl + 0–9 saves a group. Tap to recall. Tap twice to center on it."],
 		["Waypoints","Shift + right-click queues a route. Double-click to select the same type."],
 		["Time and saves", "Space pauses for save and load. Desktop shortcuts are F5 and F9."],
 		["Rotate and tilt","Z and C rotate. Alt + middle drag changes the angle. R resets the view."],

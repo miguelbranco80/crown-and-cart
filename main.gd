@@ -33,6 +33,9 @@ var zoom = 1.0
 var camera = Vector2.ZERO
 var selected = []
 var groups = {}
+var last_group = -1
+var called_at = 0
+var distress = null
 var hover = 0
 var ore=null
 var placing = ""
@@ -175,6 +178,8 @@ func start(saved=null):
 	center_base()
 	selected = [game.castles[0].id]
 	groups.clear()
+	last_group=-1
+	distress=null
 	drag = null
 	map_drag = false
 	marching = false
@@ -228,6 +233,14 @@ func selection():
 	return result
 
 
+func warn(u, message):
+	if u.side!=0 or game.tick-last_alarm<=60:return
+	last_alarm=game.tick
+	distress=u.pos
+	sound.play("alarm",-11.)
+	say(message+"    •    V to view",4.)
+
+
 func tick_game():
 	field.previous.clear()
 	for u in game.actors.values():
@@ -251,10 +264,8 @@ func tick_game():
 				sound.engage()
 			continue
 		if e[0]=="bombard":
-			if u.side==0 and game.tick-last_alarm>60:
-				last_alarm=game.tick
-				sound.play("alarm",-11.)
-				say("Stone throwers are shelling your "+u.kind+"!")
+			if game.DATA[u.kind].has("radius") or u.kind=="Cart":
+				warn(u,"Stone throwers are shelling your "+u.kind+"!")
 			continue
 		if e[0] == "strike":
 			var heard=field.visible_cells.has(Vector2i(p.round())) or field.visible_cells.has(Vector2i(e[2].pos.round()))
@@ -264,10 +275,8 @@ func tick_game():
 				sound.play(key,-11. if key=="ram" else -14.,.886+.037*(u.id%7))
 			if field.known(u) or field.known(e[2]):
 				stage.effects.strike(u,e[2])
-			if e[2].side == 0 and e[2].kind in ["Castle", "Cart"] and game.tick - last_alarm > 60:
-				last_alarm = game.tick
-				sound.play("alarm", -11)
-				say("Your " + e[2].kind + " is under attack!")
+			if e[2].kind=="Cart" or game.DATA[e[2].kind].has("radius"):
+				warn(e[2],"Your " + e[2].kind + " is under attack!")
 		elif e[0] == "lost":
 			if u.kind=="Castle":
 				focus_fall(u)
@@ -479,6 +488,13 @@ func action(key, batch = false):
 		game.order(selection(), "harvest")
 	elif key == "home":
 		center_base()
+	elif key.begins_with("filter_"):
+		var kind = key.trim_prefix("filter_")
+		var narrowed = selection().filter(func(u):return (u.kind==kind)!=batch)
+		if not narrowed.is_empty():
+			selected = narrowed.map(func(u):return u.id)
+			placing=""
+			marching=false
 	elif key == "army":
 		placing = ""
 		marching = false
@@ -547,6 +563,12 @@ func key_input(e):
 				action("pause")
 			KEY_H, KEY_HOME:
 				action("home")
+			KEY_V:
+				if distress!=null:
+					camera=distress
+					align_camera()
+				else:
+					say("No attack reported yet",1.52)
 			KEY_Q:
 				action("march")
 			KEY_X:
@@ -562,6 +584,14 @@ func key_input(e):
 						say("Group %d assigned" % (e.keycode - KEY_0))
 					elif groups.has(e.keycode):
 						selected = groups[e.keycode].filter(func(id): return game.actors.has(id))
+						var now = Time.get_ticks_msec()
+						if last_group==e.keycode and now-called_at<475 and not selected.is_empty():
+							var middle=Vector2.ZERO
+							for u in selection():middle+=u.pos
+							camera=middle/selected.size()
+							align_camera()
+						last_group=e.keycode
+						called_at=now
 
 
 func select_at(e):
@@ -668,7 +698,7 @@ func _input(e):
 		return
 	if not e is InputEventMouseButton:
 		return
-	if e.button_index==MOUSE_BUTTON_LEFT and e.pressed and e.double_click and VIEW.has_point(e.position) and state=="battle" and not help and placing=="" and not marching:
+	if not photo and e.button_index==MOUSE_BUTTON_LEFT and e.pressed and e.double_click and VIEW.has_point(e.position) and state=="battle" and not help and placing=="" and not marching:
 		drag=e.position
 		select_at(e)
 		return
