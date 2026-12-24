@@ -20,6 +20,13 @@ func _init():
 		if kind=="Cart":
 			assert(not actor.joints.load.visible)
 			assert(not actor.joints.has("saddle"))
+			var j=actor.joints
+			for side in [-1,1]:
+				var line=j["rein"+str(side)].transform
+				var bit=j.horse.transform*j.neck.transform*Vector3(.094*side,.225,.418)
+				assert((line*Vector3.BACK).distance_to(bit)<.001)
+				var fist=j.wagon.transform*j.driver.transform*Vector3(.125*side,.134,.229)
+				assert(line.origin.distance_to(fist)<.001)
 		actor.pose(1.,0.,0.,0.,0.,true)
 		actor.align_ground(Grade.new(),Vector2.ZERO,.1)
 		assert(actor.pitch<0. and actor.roll<0.)

@@ -246,8 +246,9 @@ func horse(pulling,variation):
 		var bit=Vector3(s*.094,.225,.418)
 		rod(Vector3(s*.104,.433,.202),bit,.012,BLACK,5)
 		oval(bit,Vector3.ONE*.024,GILT,7,4)
-		rod(bit,Vector3(.176*s,.137,-.12),.009,LEATHER,5)
-		rod(bit,Vector3(.171*s,.16,.049),.009,LEATHER,5)
+		if not pulling:
+			rod(bit,Vector3(.176*s,.137,-.12),.009,LEATHER,5)
+			rod(bit,Vector3(.171*s,.16,.049),.009,LEATHER,5)
 	beam(Vector3(-.083,.292,.451),Vector3(.083,.292,.451),.025,LEATHER)
 	joint("neck","horse",Vector3(0,.072,.249))
 	segment(Vector3.ZERO,Vector3(0,-.192,-.122),.039,.077,mane)
@@ -273,6 +274,41 @@ func horse(pulling,variation):
 		taper(Vector3(0,-.116,.042),.061,.048,.069,BLACK,8)
 		joint("hoof"+suffix,"shin"+suffix,-U*.255)
 
+# The carter rides on the forward bench. A separate torso and head allow
+# the driver to absorb the wagon's rocking motion while looking at the road.
+func driver():
+	detail=TIMBER
+	block(0,.444,.329,.54,.055,.166,ASH)
+	for side in [-1,1]:
+		var x=side*.078
+		segment(Vector3(x,.533,.303),Vector3(x,.495,.488),.063,.058,velvet)
+		segment(Vector3(x,.491,.478),Vector3(x,.331,.456),.051,.043,POST)
+		oval(Vector3(x,.318,.501),Vector3(.052,.042,.077),BLACK,6,4)
+	joint("bench","wagon")
+	taper(Vector3.ZERO,.129,.11,.197,dye,8)
+	taper(U*.047,.134,.128,.027,LEATHER,8)
+	taper(U*.188,.13,.071,.033,IVORY,8)
+	for side in [-1,1]:
+		var shoulder=Vector3(side*.105,.174,0)
+		var elbow=Vector3(side*.139,.107,.094)
+		var hand=Vector3(side*.125,.134,.229)
+		segment(shoulder,elbow,.054,.042,dye)
+		segment(elbow,hand,.04,.027,IVORY)
+		oval(hand,Vector3.ONE*.038,LEATHER,6,3)
+	joint("driver","bench",Vector3(0,.529,.315))
+	oval(U*.076,Vector3(.069,.084,.075),SKIN,7,5)
+	oval(Vector3(0,.061,.041),Vector3(.071,.056,.055),BARK,7,4)
+	oval(Vector3(0,.076,.082),Vector3(.018,.018,.027),SKIN,6,3)
+	for side in [-1,1]:
+		oval(Vector3(side*.035,.096,.064),Vector3.ONE*.009,NIGHT,5,3)
+	taper(U*.127,.133,.132,.021,HAY,10)
+	taper(U*.143,.089,.071,.077,ASH,10)
+	taper(U*.147,.091,.086,.024,dye,10)
+	joint("bonnet","driver",U*.18)
+	for side in [-1,1]:
+		rod(Vector3.ZERO,Vector3.BACK,.009,LEATHER,5)
+		joint("rein"+str(side),"")
+
 func vehicle(cart):
 	var z=-.514 if cart else 0.
 	var w=.574 if cart else .661
@@ -295,12 +331,12 @@ func vehicle(cart):
 		rod(Vector3(-w*.641,.183,k*length*.339),Vector3(w*.641,.183,k*length*.339),.037,IRON)
 	if cart:
 		for j in 5:
-			block(-.229+j*.114,.46,0,.111,.166,length*.77,dye if j%2==0 else velvet)
+			block(-.229+j*.114,.376,-.084,.111,.095,length*.68,dye if j%2==0 else velvet)
 		# Ribbed linen canopy over the front of the wagon.
 		for i in 10:
 			var prev=Vector3(cos(i*PI/10.)*w*.528,.55+.263*sin(i*PI/10.),0)
 			var nxt=Vector3(cos((i+1)*PI/10.)*w*.528,.55+.263*sin((i+1)*PI/10.),0)
-			var front=Z*.381
+			var front=Z*.202
 			detail=Vector2.ZERO
 			quad(prev,nxt,nxt+front,prev+front,IVORY)
 			rod(prev,nxt,.021,LEATHER,5)
@@ -321,6 +357,7 @@ func vehicle(cart):
 			var p=Vector3((j%4-1.5)*.123,.484+rng.randf_range(.01,.093),-.104-floori(j/4)*.095)
 			oval(p,Vector3(.082,.088,.097),GILT,6,4,.217)
 		joint("load","wagon")
+		driver()
 	else:
 		detail=TIMBER
 		rod(-Z*.631,Z*.816,.102,CEDAR,12)

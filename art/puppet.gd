@@ -128,18 +128,33 @@ func walk_person(t, attack):
 				joints.pike.position.y = -.192
 
 
-func walk_wagon(cargo, attack):
+func walk_wagon(cargo, attack, t):
 	if kind == "Onager":
 		joints.spoon.rotation.x = lerpf(-1.27, .419, attack)
 		joints.stone.visible = attack < .92 if joints.stone.visible else attack < .04
 	elif kind == "Cart":
 		joints.load.visible = cargo
+		joints.driver.rotation.x = .1 + pace * .074 * sin(advance * 14.)
+		joints.driver.rotation.z = -pace * .022 * sin(advance * 10.)
+		joints.bonnet.rotation.y = sin(t * 1.38 + phase) * (.51 - pace * .36)
+		joints.bonnet.rotation.x = -.08 + .052 * cos(t * 2.1 + phase)
 	else:
 		joints.log.position.z = attack * .231 - .15
 	joints.wagon.rotation.z = pace * .036 * sin(advance * 10.)
 	joints.wagon.position.y = .008 + pace * .017 * sin(advance * 14.)
 	for i in 4:
 		joints["wheel" + str(i)].rotation.z = advance / .177 * (1 if i % 2 == 0 else -1)
+
+
+func reins():
+	var body = joints.wagon.transform * joints.driver.transform
+	var head = joints.horse.transform * joints.neck.transform
+	for side in [-1,1]:
+		var start=body*Vector3(.125*side,.134,.229)
+		var end=head*Vector3(.094*side,.225,.418)
+		var axis=Basis(Quaternion(Vector3.BACK,start.direction_to(end)))
+		axis=axis.scaled_local(Vector3(1.,1.,start.distance_to(end)))
+		joints["rein"+str(side)].transform=Transform3D(axis,start)
 
 
 func stride_by(dt, dist):
@@ -156,7 +171,8 @@ func pose(t, dt, dist, hit, attack, cargo):
 	if kind in ["Rider", "Pike", "Bow"]:
 		walk_person(t, attack)
 	if kind in ["Cart", "Ram", "Onager"]:
-		walk_wagon(cargo, attack)
+		walk_wagon(cargo, attack, t)
+	if kind=="Cart":reins()
 	rotation.z = sin(hit * PI) * .112
 	rotation.x = -hit * .099
 
