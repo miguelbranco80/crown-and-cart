@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 160 224" width="160" height="224">
+ <defs>
+  <g id="tip">
+   <path d="M0 0 L-18-17 -7-11 -22-31 -10-21 -18-39 -7-26 -17-56 -6-39 -9-66 -3-52 0-83 3-50 10-66 7-42 18-61 8-34 18-40 6-19 22-34 12-14 19-21Z"/>
+   <path d="M-2 0 L0-70 2-34 9-46 1-27 4-10Z" fill="#eee" opacity=".42"/>
+  </g>
+  <g id="sweep">
+   <use xlink:href="#tip" transform="translate(0 0) rotate(54)" fill="#888"/>
+   <use xlink:href="#tip" transform="translate(0 -22) rotate(40) scale(1 1.2)" fill="#aaa"/>
+   <use xlink:href="#tip" transform="translate(0 -49) rotate(36)" fill="#b5b5b5"/>
+   <use xlink:href="#tip" transform="translate(0 -79) rotate(32) scale(.88)" fill="#d7d7d7"/>
+   <use xlink:href="#tip" transform="translate(0 -112) rotate(31) scale(.73)" fill="#eee"/>
+   <use xlink:href="#tip" transform="translate(0 -136) rotate(18) scale(.77)" fill="#ccc"/>
+   <use xlink:href="#tip" transform="translate(0 -65) rotate(16) scale(1.1 1.3)" fill="#d5d5d5"/>
+  </g>
+ </defs>
+ <g transform="translate(80 220)">
+  <path d="M0 4 V-203" fill="none" stroke="#696969" stroke-width="7"/>
+  <use xlink:href="#sweep"/>
+  <use xlink:href="#sweep" transform="matrix(-1,0,0,1,0,0)"/>
+  <use xlink:href="#tip" transform="translate(0 -127)" fill="#fff"/>
+  <use xlink:href="#tip" transform="translate(0 -47) scale(1.21)" fill="#cecece"/>
+  <use xlink:href="#tip" transform="rotate(-13)" fill="#b8b8b8"/>
+ </g>
+</svg>

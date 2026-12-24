@@ -120,8 +120,7 @@ func paint(stage):
 			put("grass",p,rng.randf_range(.47,1.137))
 	wear_texture=ImageTexture.create_from_image(permanent)
 	stage.mats.earth.set_shader_parameter("wear",wear_texture)
-	var botanical=stage.mats.model.duplicate()
-	botanical.set_shader_parameter("prune",true)
+	var botanical=Trees.material(stage.grain,stage.mats.model.get_shader_parameter("vision"))
 	botanical.set_shader_parameter("wear",wear_texture)
 	stage.mats["leaves"]=botanical
 	for chunk in groups.values():

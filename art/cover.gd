@@ -9,6 +9,7 @@ var camera=Camera3D.new()
 var sunlight=DirectionalLight3D.new()
 var models
 var mat
+var plants
 var sky
 var grain
 var rng=RandomNumberGenerator.new()
@@ -35,6 +36,7 @@ func create(stage):
 	sky=make_material(preload("res://art/dawn.gdshader"))
 	mat=make_material(preload("res://art/model.gdshader"))
 	mat.set_shader_parameter("clear_view",true)
+	plants=Foliage.material(grain)
 	add_child(camera)
 	camera.near=.39
 	camera.far=155
@@ -48,9 +50,9 @@ func create(stage):
 	env.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
 	env.fog_enabled=true
 	env.fog_mode=Environment.FOG_MODE_DEPTH
-	env.fog_light_color=Color("ffddbc")
+	env.fog_light_color=Color("ffcf9e")
 	env.fog_depth_begin=8.
-	env.fog_depth_end=78.
+	env.fog_depth_end=106.
 	env.fog_depth_curve=1.1
 	env.fog_density=.82
 	camera.environment=env
@@ -163,7 +165,7 @@ func meadow():
 		for j in multi.instance_count:multi.set_instance_transform(j,batches[id][j])
 		var node=MultiMeshInstance3D.new()
 		node.multimesh=multi
-		node.material_override=mat
+		node.material_override=plants
 		if id in [4,5,6]:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 	batches.clear()
@@ -206,6 +208,7 @@ func advance(delta):
 	camera.look_at(Vector3(0,3.24,0),U)
 	mat.set_shader_parameter("seconds",t)
 	sky.set_shader_parameter("seconds",t)
+	plants.set_shader_parameter("seconds",t)
 	mill.get_child(0).rotation.z=-t*.69-.35
 	for u in movers:
 		u.pose(t,delta,0.,0.,0.,true)
