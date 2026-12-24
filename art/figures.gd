@@ -85,9 +85,22 @@ func bow():
 			var b=Vector3(0,.04+s*t*.37,-.173*t*t+.018*sin(t*PI))
 			segment(a,b,.018-t*.006,.018-t*.007,ASH)
 			a=b
-		segment(a,Vector3(0,.04,-.249),.004,.003,IVORY)
-	rod(Vector3(0,.04,-.249),Vector3(0,.04,.238),.008,POST)
-	segment(Vector3(0,.04,.238),Vector3(0,.04,.3),.024,.0,PLATE)
+	detail=Vector2.ZERO
+	segment(-U*.049,U*.092,.022,.022,LEATHER)
+
+
+func bowstring():
+	for s in [-1,1]:
+		segment(Vector3.ZERO,Z,.004,.003,IVORY)
+		joint("cord"+str(s),"bow")
+	detail=TIMBER
+	rod(Vector3.ZERO,Z*.484,.008,POST)
+	for i in 3:
+		var d=Vector3.RIGHT.rotated(Z,TAU*i/3.)*.019
+		quad(Z*.027,Z*.115,Z*.079+d,Z*.018+d,IVORY)
+	detail=METAL
+	segment(Z*.484,Z*.55,.022,.0,PLATE)
+	joint("shaft","bow")
 
 func lance(knight):
 	detail=TIMBER
@@ -166,7 +179,8 @@ func human(kind):
 		joint("boot"+suffix,"thigh"+suffix,-U*.208)
 	if ranged:
 		bow()
-		joint("bow","wrist1",Vector3(0,-.178,.007))
+		joint("bow","wrist1",Vector3(0,-.168,0))
+		bowstring()
 	else:
 		lance(ride)
 		joint("pike","wrist-1",Vector3(-.016,-.171,.031))

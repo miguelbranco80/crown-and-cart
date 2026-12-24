@@ -68,6 +68,36 @@ func walk_horse(t):
 		joints["hoof" + id].rotation.x = -(upper.rotation.x + shin.rotation.x) + .35 * up * 5.
 
 
+func reach(suffix,where,pole):
+	var arm=joints["arm"+suffix]
+	var hand=joints["wrist"+suffix]
+	var d=where-arm.position
+	var line=d.normalized()
+	var length=clampf(d.length(),.021,.326)
+	var normal=(pole-line*line.dot(pole)).normalized()
+	var along=(.159*.159-.168*.168+length*length)/(2.*length)
+	var joint=line*along+normal*sqrt(maxf(0.,.159*.159-along*along))
+	arm.basis=Basis(Quaternion(Vector3.DOWN,joint.normalized()))
+	hand.basis=arm.basis.inverse()*Basis(Quaternion(Vector3.DOWN,(d-joint).normalized()))
+
+
+func draw_bow(attack):
+	# Solve the two arms from the grip and nock, keeping both hands attached
+	# through the raise, release and recovery phases.
+	var bow=joints.bow
+	var basis=Basis.from_euler(Vector3(-.102-.19*attack,.191*attack,-.41+.336*attack))
+	var grip=Vector3(.086,.069+.166*attack,.21+.095*attack)
+	var nock=Vector3(-.028,.04,-.173-attack*.147)
+	reach("1",grip,Vector3(.6,-1.,-.33))
+	reach("-1",grip+basis*nock,Vector3(-.84,-.299,-.367))
+	bow.basis=(joints.arm1.basis*joints.wrist1.basis).inverse()*basis
+	joints.shaft.position=nock
+	for sign_y in [-1,1]:
+		var p=Vector3(0,.04+sign_y*.37,-.173)
+		var axis=Basis(Quaternion(Vector3.BACK,p.direction_to(nock)))
+		joints["cord"+str(sign_y)].transform=Transform3D(axis.scaled_local(Vector3(1,1,p.distance_to(nock))),p)
+
+
 func walk_person(t, attack):
 	var ride = kind == "Rider"
 	var arch = kind == "Bow"
@@ -99,33 +129,26 @@ func walk_person(t, attack):
 			thigh.rotation.z = sign_x * .079
 			bend(thigh, boot, .208, .203, .393 + bob - up - .149 * absf(dz), dz)
 			thigh.rotation.x -= joints.body.rotation.x
+		if arch:continue
 		var arm = joints["arm" + id]
 		var wrist = joints["wrist" + id]
 		arm.rotation.z = sign_x * .267
 		if i == 0:
-			arm.rotation.x = -.30 - .146 * pace * sin(stride) - (.824 if arch else .293) * attack
-			wrist.rotation.x = -1.0 + (.51 if arch else .312) * attack
-			if arch:
-				joints.bow.rotation.x = -arm.rotation.x - wrist.rotation.x + .145 * (1. - attack)
-				joints.bow.rotation.z = -.309 * (1. - attack)
-			else:
-				joints.shield.rotation.x = -arm.rotation.x - wrist.rotation.x - .113
-				joints.shield.position.z = -.067
-				joints.shield.rotation.y = .446
-				joints.shield.rotation.z = -.213
+			arm.rotation.x = -.30 - .146 * pace * sin(stride) - .293 * attack
+			wrist.rotation.x = -1.0 + .312 * attack
+			joints.shield.rotation.x = -arm.rotation.x - wrist.rotation.x - .113
+			joints.shield.position.z = -.067
+			joints.shield.rotation.y = .446
+			joints.shield.rotation.z = -.213
 		else:
-			if arch:
-				arm.rotation.x = .021 + .84 * attack
-				wrist.rotation.x = -1.77 - .82 * attack
-				wrist.rotation.z = .37 + .568 * attack
-			else:
-				arm.rotation.x = -.21 + .145 * pace * sin(stride) - .972 * attack
-				wrist.rotation.x = -1.163 + .86 * attack
-				var thrust = lerpf(.315 + pace * .234, 1.58, attack)
-				joints.pike.rotation.x = thrust - arm.rotation.x - wrist.rotation.x - joints.body.rotation.x
-				joints.pike.rotation.z = .218
-				joints.pike.position.z = .042
-				joints.pike.position.y = -.192
+			arm.rotation.x = -.21 + .145 * pace * sin(stride) - .972 * attack
+			wrist.rotation.x = -1.163 + .86 * attack
+			var thrust = lerpf(.315 + pace * .234, 1.58, attack)
+			joints.pike.rotation.x = thrust - arm.rotation.x - wrist.rotation.x - joints.body.rotation.x
+			joints.pike.rotation.z = .218
+			joints.pike.position.z = .042
+			joints.pike.position.y = -.192
+	if arch:draw_bow(attack)
 
 
 func walk_wagon(cargo, attack, t):
@@ -242,7 +265,9 @@ func follow(u, pos, goal, t, dt, delay, surface, blend):
 		if kind == "Onager":
 			attack = (1. - smoothstep(.65, 3.82, elapsed)) * smoothstep(.1, .205, elapsed)
 		elif kind == "Bow":
-			attack = maxf(attack, 1. - smoothstep(.025, .63, u.cool))
+			var release=elapsed-.1
+			attack = maxf(1.-smoothstep(.08,.239,release), 1.-smoothstep(.06,.64,u.cool))
+			joints.shaft.visible=release<.1 or u.cool<.654
 		elif goal != null:
 			attack = maxf(attack, (1. - smoothstep(0., .217, u.cool)) * .26)
 	pose(t, dt, dist, u.hit * 2.6, attack, u.cargo > 0)

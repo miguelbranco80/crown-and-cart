@@ -15,6 +15,15 @@ func _init():
 		actor.setup(b.parts,null,kind,7)
 		for t in 60:
 			actor.pose(t/30.,1.0/30,.084,.06,float(t%10)*.1,t<30)
+			if kind=="Bow":
+				var j=actor.joints
+				var nock=j.shaft.position
+				for direction in [-1,1]:
+					var cord=j["cord"+str(direction)].transform
+					assert((cord*Vector3.BACK).distance_to(nock)<.0001)
+				var grip=j.arm1.transform*j.wrist1.transform*j.bow.transform
+				var fingers=j["arm-1"].transform*j["wrist-1"].transform*(Vector3.DOWN*.168)
+				assert((grip*nock).distance_to(fingers)<.002,"Nock slips from fingers")
 			for node in actor.joints.values():
 				assert(node.transform.is_finite())
 		if kind=="Cart":
