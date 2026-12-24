@@ -26,13 +26,13 @@ func _init(which: int):
 			var d = Vector2(p) - Vector2(29.5, 19.5)
 			match which:
 				0:
-					if absf(d.x - 2.4 * sin(d.y * 0.25)) < 2.1:
+					if water_distance(Vector2(p)) < 0:
 						terrain[p] = "bridge" if y in [6, 7, 18, 19, 20, 21, 32, 33] else "water"
 				1:
 					if absf(d.x) < 2.4 + sin(y * 1.5) and absf(d.y) > 2 and absf(d.y) < 16:
 						terrain[p] = "rock"
 				2:
-					if (d / Vector2(11, 10)).length() < 1 + sin(x + y) * 0.04:
+					if water_distance(Vector2(p)) < 0:
 						terrain[p] = "water"
 				3:
 					if absf(d.x) < 6 and absf(d.y) > 14:
@@ -50,6 +50,17 @@ func _init(which: int):
 	for p in [Vector2i(13, 15), Vector2i(7, 28), Vector2i(22, 7), Vector2i(21, 32)]:
 		mines[p] = 4500
 		mines[mirror(p)] = 4500
+
+
+# Signed distance in grid units, negative inside the water. Both the
+# simulation and the mesh generator classify banks with this same function.
+func water_distance(p:Vector2) -> float:
+	var d=p-Vector2(29.5,19.5)
+	if index==0:
+		return absf(d.x-2.4*sin(d.y*.25))-2.1
+	if index==2:
+		return ((d/Vector2(11.,10.)).length()-1.)*10.-.4*sin(p.x+p.y)
+	return 50.
 
 
 func mirror(p):

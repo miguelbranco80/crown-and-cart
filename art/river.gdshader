@@ -17,7 +17,7 @@ void vertex(){
 float coast(vec2 q){
 	vec2 d=q-vec2(29.5,19.5);
 	if(season<1.) return abs(d.x-2.4*sin(d.y*.25))-2.1;
-	return (length(d/vec2(11.,10.))-1.)*10.;
+	return (length(d/vec2(11.,10.))-1.)*10.-.4*sin(q.x+q.y);
 }
 
 void fragment(){

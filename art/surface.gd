@@ -67,12 +67,17 @@ func road(p):
 			best=maxf(best,1.0-smoothstep(0.06,r[2]+0.34,d))
 	return best
 
-func signed_water(p):
-	var d=p-Vector2(29.5,19.5)
-	match land.index:
-		0:return absf(d.x-2.4*sin(d.y*0.25))-2.1
-		2:return ((d/Vector2(11,10)).length()-1)*10+0.23*sin(p.y*2+p.x)
-	return 50.0
+func signed_water(p:Vector2):
+	return land.water_distance(p)
+
+func cliff_weight(p):
+	var cell=Vector2i(p.floor())
+	var f=p-Vector2(cell)
+	var a=float(land.terrain.get(cell)=="rock")
+	var b=float(land.terrain.get(cell+Vector2i.RIGHT)=="rock")
+	var c=float(land.terrain.get(cell+Vector2i.DOWN)=="rock")
+	var d=float(land.terrain.get(cell+Vector2i.ONE)=="rock")
+	return smoothstep(.39,1.,lerpf(lerpf(a,b,f.x),lerpf(c,d,f.x),f.y))
 
 func bridge(p):
 	return land.index==0 and (absf(p.y-6.5)<1.0 or absf(p.y-19.5)<2.0 or absf(p.y-32.5)<1.0) and signed_water(p)<0.65
@@ -86,14 +91,14 @@ func altitude(p):
 	h*=0.09+0.91*smoothstep(2.5,9.5,home)
 	if edge<0:
 		h+=smoothstep(0,8,-edge)*(2.6+n*2.8)
-	if land.index==1:
-		h+=smoothstep(3.6,0.9,absf(d.x))*smoothstep(1.8,4,absf(d.y))*(1.0-smoothstep(14,16,absf(d.y)))*(2.25+1.3*n)
-	if land.index==3:
-		h+=smoothstep(7,3,absf(d.x))*smoothstep(13.5,16,absf(d.y))*(1.7+1.65*n)
+	if land.index==1 and absf(d.x)<4.5:
+		h+=cliff_weight(p)*(1.25+.87*n+.62*smoothstep(3.6,.9,absf(d.x)))
+	if land.index==3 and absf(d.x)<7.:
+		h+=cliff_weight(p)*smoothstep(7,3,absf(d.x))*(1.7+1.65*n)
 	var bank=signed_water(p)
 	if bank<3:
-		var grain=noise.get_noise_2d(p.x*5,p.y*5)*0.22
-		h=lerpf(-1.02,0.10,smoothstep(-0.78,0.48,bank+grain))+h*smoothstep(0.55,2.8,bank)
+		var grain=noise.get_noise_2d(p.x*5,p.y*5)*0.129
+		h=lerpf(-1.02,0.092,smoothstep(-.94,.165,bank+grain))+h*smoothstep(0.55,2.8,bank)
 	return h
 
 func sample(p:Vector2,grid:PackedFloat32Array):
