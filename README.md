@@ -122,4 +122,10 @@ godot --fixed-fps 24 --write-movie build/skirmish/clip.png --script tools/skirmi
 
 Use `godot --script tools/skirmish.gd -- --sample` to save selected frames instead.
 
-See the [audio credits](audio/README.md), [Cinzel font license](fonts/CINZEL-LICENSE.txt), [Godot license](licenses/GODOT.txt), [third-party notices](licenses/THIRD-PARTY.txt) and [contribution rules](AGENTS.md).
+## License and credits
+
+The original Crown & Cart code, artwork, [audio](audio/README.md) and documentation are available under the [MIT License](LICENSE.txt). This includes the original project files in [version 2.0.0](https://github.com/miguelbranco80/crown-and-cart/releases/tag/v2.0.0). Keep the copyright and license notice with copies and substantial portions of the project.
+
+Cinzel is distributed under the [SIL Open Font License 1.1](fonts/CINZEL-LICENSE.txt). Engine builds include [Godot](licenses/GODOT.txt) and [third-party components](licenses/THIRD-PARTY.txt) under their own licenses. Keep those notices when redistributing builds.
+
+See [AGENTS.md](AGENTS.md) for the development workflow.
