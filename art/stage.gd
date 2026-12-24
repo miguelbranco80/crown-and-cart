@@ -103,6 +103,7 @@ func start(source,mask):
 	pasture.paint(self)
 	preload("res://art/highlands.gd").new(707).install(self)
 	preload("res://art/abbey.gd").new(1151).install(self)
+	preload("res://art/aqueduct.gd").new(2026).install(self)
 	var spans=preload("res://art/crossings.gd").new()
 	spans.make(surface)
 	spans.attach(fixed,mats.model,"Crossings")

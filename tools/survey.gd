@@ -18,7 +18,7 @@ func survey():
 	root.add_child(stage)
 	var mask=Image.create(60,40,false,Image.FORMAT_RGBA8)
 	mask.fill(Color.TRANSPARENT)
-	for i in 4:
+	for i in Land.TITLES.size():
 		stage.start(Surface.new(Land.new(i)),ImageTexture.create_from_image(mask))
 		stage.mats.water.set_shader_parameter("reflections", false)
 		stage.mats.water.set_shader_parameter("bearing", Vector2.DOWN)
