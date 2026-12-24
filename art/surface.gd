@@ -82,13 +82,24 @@ func cliff_weight(p):
 func bridge(p):
 	return land.index==0 and (absf(p.y-6.5)<1.0 or absf(p.y-19.5)<2.0 or absf(p.y-32.5)<1.0) and signed_water(p)<0.65
 
+# Low knolls run across the open cavalry lanes of the Long March. The
+# valley floor remains low and castle courtyards stay level.
+func upland(d):
+	var wind=d.x*.392-d.y*.186
+	var shoulder=smoothstep(1.,9.,absf(d.y))
+	var swale=.52-.42*cos(d.y*.423+.73*sin(d.x*.28))
+	return (.66*swale+shoulder*.31)*(.68+.36*cos(wind))+.149*cos(d.x*.312+d.y*.129)
+
 func altitude(p):
 	var n=noise.get_noise_2d(p.x,p.y)
 	var d=p-Vector2(29.5,19.5)
 	var edge=minf(29.5-absf(d.x),19.5-absf(d.y))
 	var h=n*0.54+0.11*sin(0.6*p.x)*cos(p.y*0.69)
 	var home=minf(p.distance_to(Vector2(8,20)),p.distance_to(Vector2(51,19)))
+	if land.index==3:
+		h=.82*h+upland(d)*1.43
 	h*=0.09+0.91*smoothstep(2.5,9.5,home)
+	if land.index==3 and home<6.:h*=smoothstep(2.6,6.,home)
 	if edge<0:
 		h+=smoothstep(0,8,-edge)*(2.6+n*2.8)
 	if land.index==1 and absf(d.x)<4.5:

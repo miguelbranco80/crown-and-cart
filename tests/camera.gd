@@ -18,5 +18,23 @@ func test():
 				var pos=stage.surface.world(p)
 				var xy=stage.project(pos)
 				assert(stage.pick_ground(xy).distance_to(p)<0.05)
-	print("Projection and terrain picking passed")
+	# At a shallow pitch, the deck can project over the river and the
+	# ridge can overlap the road. Round-trip a set of former problem cells.
+	for i in 4:
+		if i!=0:stage.surface=Surface.new(Land.new(i))
+		var points=[
+			[Vector2(30,6),Vector2(30,32),Vector2(28,31),Vector2(25,13)],
+			[Vector2(32,7),Vector2(20,28)],
+			[Vector2(32,29),Vector2(27,10),Vector2(25,7)],
+			[Vector2(20,32),Vector2(47,32),Vector2(52,32)]
+		][i]
+		for pitch in [.49,.68,1.]:
+			for yaw in [.0,.41,.88,1.45,2.36,3.48,4.15,5.92]:
+				stage.yaw=yaw
+				stage.pitch=pitch
+				stage.focus(Vector2(29,19),1.)
+				for p in points:
+					var screen=stage.project(stage.surface.world(p))
+					assert(stage.pick_ground(screen).distance_to(p)<.005,str(i,yaw,pitch,p))
+	print("Projection and ground selection on bridges, shores, hills and ridges passed")
 	quit()

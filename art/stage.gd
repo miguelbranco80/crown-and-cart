@@ -169,9 +169,48 @@ func project(v:Vector3):
 func pick_ground(screen:Vector2):
 	var flat=aim+plane_delta(screen-center)
 	var pos=flat
-	for i in 5:
-		pos=flat+down*surface.height(pos)/tan(pitch)
-	return pos
+	var ray=down/tan(pitch)
+	var wet=surface.land.index in [0,2]
+	# Prefer a projected, walkable cell close to the pointer where a bank
+	# overlaps the water or a ridge rises between the camera and the road.
+	if (wet and surface.signed_water(flat)<3.5) or (surface.land.index==1 and absf(flat.x-29.5)<4.8):
+		var chosen=pick_edge(screen,flat)
+		if chosen!=null:return chosen
+	# The cursor can hit a bridge or the water but not the deep river bed.
+	# Iterate to a subpixel residual on ordinary slopes.
+	for i in 11:
+		var height=surface.height(pos)
+		if wet and height<Surface.BANK and surface.signed_water(pos)<0.:
+			height=Surface.BANK
+		var step=flat+ray*height
+		if pos.distance_squared_to(step)<.000001:return step
+		pos=step
+	# A steep bank can make the iteration jump between two sides of a
+	# ridge. Bracket the surface along the camera ray instead.
+	var high=2.55
+	var low=-.76
+	for i in 12:
+		var h=(high+low)*.5
+		var point=flat+ray*h
+		var value=surface.height(point)
+		if wet and surface.signed_water(point)<0.:value=maxf(value,Surface.BANK)
+		if value>h:low=h
+		else:high=h
+	return flat+ray*((high+low)*.5)
+
+func pick_edge(screen,flat):
+	var center_tile=Vector2i(flat.round())
+	var best=.165*pixels*sin(pitch)
+	var result=null
+	for y in range(-1,2):
+		for x in range(-1,2):
+			var cell=center_tile+Vector2i(x,y)
+			if not surface.land.AREA.has_point(cell) or surface.land.terrain.get(cell,"") in ["water","rock","pine"]:continue
+			var error=project(surface.world(cell)).distance_to(screen)
+			if error<best:
+				best=error
+				result=Vector2(cell)
+	return result
 
 func time(t):
 	sky.advance(t)
