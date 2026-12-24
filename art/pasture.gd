@@ -182,7 +182,7 @@ func paint(stage):
 			continue
 		if path > .36:
 			if rng.randf() < .39:
-				put("pebble", p, rng.randf_range(.032, .107), .014, 0, .43)
+				put("pebble", p, rng.randf_range(.034, .107), -.002, .0, .417)
 			continue
 		var patch = surface.noise.get_noise_2d(p.x * 3.75, p.y * 3.75)
 		var c = rng.randf()

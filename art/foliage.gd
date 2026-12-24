@@ -98,7 +98,9 @@ func bush(c):
 
 
 func pebble(c):
-	oval(Vector3.ZERO, Vector3(.76, .68, .734), c, 5, 3, .24, .69)
+	# A buried skirt grounds small stones even on uneven road shoulders.
+	detail = Vector2(3, 0)
+	oval(Vector3.DOWN * .096, Vector3(.766, .651, .592), c, 7, 4, .206, .67)
 
 
 func shard(base, radius, height, c):
@@ -145,22 +147,58 @@ func crag(c, snow = false):
 		)
 
 
+# A stem and a complete blossom use 20 triangles. The tilt varies
+# within the patch to keep the petals visible at a low camera angle.
+func blossom(root, top, side, index):
+	var d = side * .005
+	detail = Vector2(6, .19)
+	quad(root - d, root + d, top + d, top - d, Color("6e842b"), .59)
+	var normal = (Vector3.UP + ray(index, 5) * .68).normalized()
+	var x = normal.cross(Vector3.FORWARD).normalized()
+	var z = x.cross(normal)
+	var colors = [Color("fff6d4"), Color("ffe072"), Color("b498ff"), Color("fff8e9")]
+	var paint = colors[index]
+	var radius = rng.randf_range(.042, .055)
+	for j in 5:
+		var angle = TAU * (.04 * index + j / 5.)
+		var out = cos(angle) * x + sin(angle) * z
+		var w = out.cross(normal) * radius * .274
+		var end = top + out * radius + normal * radius * .296
+		var near = top + out * radius * .14
+		quad(near - w * .41, near + w * .41, end + w, end - w, paint, .68)
+		tri(end - w, end + w, end + out * radius * .163 + normal * .004, paint)
+	var heart = top + normal * .011
+	var honey = Color("ffab27")
+	for j in 3:
+		var a = j * TAU / 3.
+		var b = (j + 1) * TAU / 3.
+		tri(heart, top + (x * cos(a) + z * sin(a)) * .019, top + (x * cos(b) + z * sin(b)) * .019, honey)
+
+
 func blades(color, flowers):
-	for i in 8 if flowers else 6:
-		var dir = ray(i, 7, rng.randf() * .44)
-		var p = dir * rng.randf_range(.01, .11)
-		var side = dir.cross(Vector3.UP) * .026
-		var top = p + dir * rng.randf_range(.021, .104) + Vector3.UP * rng.randf_range(.074, .247)
+	for i in 10 if flowers else 8:
+		var dir = ray(i, 10 if flowers else 8, rng.randf() * .44)
+		var p = dir * rng.randf_range(.015, .127)
+		p.y = -.018
+		var side = dir.cross(Vector3.UP)
+		var top = p + dir * rng.randf_range(.062, .139) + Vector3.UP * rng.randf_range(.117, .256)
+		var w = side * rng.randf_range(.007, .016)
+		var base = p.lerp(top, .54) - dir * .031
 		detail = Vector2(6, .19)
-		tri(p - side, p + side, top, color.darkened(rng.randf() * .27))
-		if flowers and i % 2 == 0:
-			oval(
-				top,
-				Vector3(.046, .03, .041),
-				[Color("ffe3a5"), Color("f6be3d"), Color("a0a1ef")][(i / 2) % 3],
-				4,
-				2
-			)
+		var face = (dir + Vector3.UP * .51).normalized()
+		var id = vertices.size()
+		var shadow = color.darkened(.397)
+		var middle = color.darkened(rng.randf_range(-.04, .18))
+		vertex(p - w, face, shadow)
+		vertex(p + w, face, shadow)
+		vertex(base - w * .674, face, middle)
+		vertex(base + w * .674, face, middle)
+		vertex(top, (dir + Vector3.UP * 1.417).normalized(), middle.lightened(.21))
+		indices.append_array(
+			PackedInt32Array([id, id + 1, id + 3, id, id + 3, id + 2, id + 2, id + 3, id + 4])
+		)
+		if flowers and i % 3 == 0:
+			blossom(p, top + Vector3.UP * .029, side, i / 3)
 
 
 func reed():

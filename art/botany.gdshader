@@ -65,6 +65,12 @@ void fragment(){
 		else branches=texture(needles,vec2(UV.x-12.,UV.y));
 		if(branches.a<.36) discard;
 		col*=.44+.81*branches.r;
+	} else if (UV.x>2.5 && UV.x<3.5) {
+		// Darken the foot and warm the sun-facing facets of road gravel.
+		float fleck=grit(ws.xz*2.73);
+		float gleam=grit(ws.xz*.63);
+		col*=.649+.33*fleck+.298*gleam+.159*normal_ws.y;
+		col*=.832+.168*smoothstep(-.2,.26,local.y);
 	} else if (UV.x>3.5 && UV.x<4.5) {
 		vec3 n=normalize(normal_ws);
 		vec2 stone=vec2((ws.x+ws.z)*.38,ws.y);
