@@ -435,6 +435,10 @@ func action(key, batch = false):
 		prepare(session.stored)
 	elif key=="settings":
 		settings=not settings
+	elif key.begins_with("weather"):
+		stage.climate.mode=int(key[-1])
+		if game and state not in ["menu","loading"]:field.animate(.0)
+		say("Weather    •    "+stage.climate.KINDS[stage.climate.mode])
 	elif key.begins_with("sky"):
 		stage.sky.mode=int(key[-1])
 		if game and state not in ["menu","loading"]:
@@ -474,6 +478,7 @@ func action(key, batch = false):
 		prepare()
 	elif key == "menu":
 		state = "menu"
+		sound.environment(null)
 		hud.buttons.clear()
 		sound.urgency=0.
 		field.hide()
@@ -540,7 +545,7 @@ func action(key, batch = false):
 		for u in game.actors.values():
 			if u.side == 0 and u.kind in Battle.Rules.FIGHTERS:
 				selected.append(u.id)
-	if key.begins_with("quality") or key.begins_with("sky") or key in ["sound","music"]:
+	if key.begins_with("quality") or key.begins_with("sky") or key.begins_with("weather") or key in ["sound","music"]:
 		session.write_options(self)
 
 

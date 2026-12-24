@@ -17,6 +17,8 @@ func read_options(app):
 	if quality is int and quality in [0,1,2]:app.quality=quality
 	var lighting=config.get_value("graphics","lighting",0)
 	if lighting is int and lighting in [0,1,2]:app.stage.sky.mode=lighting
+	var weather=config.get_value("graphics","weather",0)
+	if weather is int and weather in [0,1,2]:app.stage.climate.mode=weather
 	app.sound.music=config.get_value("audio","music",true)==true
 	app.sound.enabled=config.get_value("audio","effects",true)==true
 
@@ -25,6 +27,7 @@ func write_options(app):
 	var config=ConfigFile.new()
 	config.set_value("graphics","quality",app.quality)
 	config.set_value("graphics","lighting",app.stage.sky.mode)
+	config.set_value("graphics","weather",app.stage.climate.mode)
 	config.set_value("audio","music",app.sound.music)
 	config.set_value("audio","effects",app.sound.enabled)
 	config.save(preferences)

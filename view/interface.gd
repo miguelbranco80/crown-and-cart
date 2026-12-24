@@ -466,21 +466,24 @@ func results():
 func preferences():
 	buttons.clear()
 	box(0,0,1280,720,Color("050b16bb"))
-	panel(374,68,532,584)
-	emblem(640,124,1.03)
-	label(374,185,"Audio & Graphics",28,WHITE,true,532)
-	rule(414,207,452,true)
-	button(423,232,208,43,"Music on" if ui.sound.music else "Music off","music",ui.sound.music)
-	button(649,232,208,43,"Effects on" if ui.sound.enabled else "Effects off","sound",ui.sound.enabled)
-	label(374,317,"Graphics quality",17,GOLD,true,532)
+	panel(374,38,532,644)
+	emblem(640,93,.89)
+	label(374,149,"Audio & Graphics",28,WHITE,true,532)
+	rule(414,166,452,true)
+	button(423,185,208,43,"Music on" if ui.sound.music else "Music off","music",ui.sound.music)
+	button(649,185,208,43,"Effects on" if ui.sound.enabled else "Effects off","sound",ui.sound.enabled)
+	label(374,264,"Graphics quality",17,GOLD,true,532)
 	for i in 3:
-		button(423+i*148,334,138,42,ui.QUALITY[i],"quality"+str(i),i==ui.quality)
-	label(374,417,"Battlefield lighting",17,GOLD,true,532)
+		button(423+i*148,277,138,42,ui.QUALITY[i],"quality"+str(i),i==ui.quality)
+	label(374,354,"Battlefield lighting",17,GOLD,true,532)
 	for i in 3:
-		button(423+i*148,434,138,42,ui.stage.sky.MODES[i],"sky"+str(i),i==ui.stage.sky.mode)
-	label(374,510,"F3 changes quality. L changes lighting.",15,FAINT,false,532)
-	button(423,535,434,44,"Back","settings",false,true)
-	if not OS.has_feature("web"):button(519,596,242,34,"Quit game","quit")
+		button(423+i*148,367,138,42,ui.stage.sky.MODES[i],"sky"+str(i),i==ui.stage.sky.mode)
+	label(374,444,"Weather",17,GOLD,true,532)
+	for i in 3:
+		button(423+i*148,457,138,42,ui.stage.climate.KINDS[i],"weather"+str(i),i==ui.stage.climate.mode)
+	label(374,532,"F3 changes quality. L changes lighting.",15,FAINT,false,532)
+	button(423,554,434,44,"Back","settings",false,true)
+	if not OS.has_feature("web"):button(519,619,242,34,"Quit game","quit")
 
 
 func confirmation():
