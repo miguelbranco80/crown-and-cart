@@ -11,6 +11,8 @@ var footprints = {}
 var permanent: Image
 var season: int
 var crowns = []
+var imprints = []
+var buildings = []
 
 
 func stamp(img, p, diameter, shadow, dirt, square = false):
@@ -38,9 +40,13 @@ func stamp(img, p, diameter, shadow, dirt, square = false):
 	)
 
 
-func refresh(actors):
+func refresh(actors = null):
+	if actors != null:
+		buildings = actors
 	wear_map = permanent.duplicate()
-	for u in actors:
+	for mark in imprints:
+		stamp(wear_map, mark[0], mark[1] * 1.38, .26, 1.)
+	for u in buildings:
 		if u.kind not in ["Hall", "Farm", "Castle", "Stable", "Works", "Tower", "Depot"]:
 			continue
 		var width = 6.9 if u.kind == "Castle" else 2. if u.kind == "Tower" else 4.38

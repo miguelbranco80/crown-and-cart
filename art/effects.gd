@@ -19,6 +19,7 @@ var glow
 var fire
 var atmosphere
 var tracks
+var aftermath
 var contacts
 var wake
 var ore
@@ -79,6 +80,7 @@ func reset(world):
 	ore = Batch.new(self, stage.mats.troops, nugget.mesh(), 120)
 	batches = [mist, glow, fire, shafts, shards, stones, ore]
 	tracks = preload("res://art/tracks.gd").new(self)
+	aftermath = preload("res://art/aftermath.gd").new(self)
 	contacts = preload("res://art/contact.gd").new(self)
 	wake = preload("res://art/wake.gd").new(stage) if stage.mats.has("leaves") else null
 	gulls = preload("res://art/flight.gd").new(self) if stage.surface.land.index in [0, 2] else null
@@ -227,6 +229,8 @@ func fall(node, kind):
 	var wall = Rules.DATA[kind].get("radius", -1)
 	var collapse = wall >= 0
 	var h = node.mesh.get_aabb().size.y if collapse else .72
+	if collapse:
+		aftermath.strike(p + U * minf(h * .42, .93), true, true)
 	var hand = -1. if rng.randf() < .5 else 1.
 	var fall_pose = null if collapse else preload("res://art/casualty.gd").new(node, hand, self)
 	remains.append(
@@ -336,13 +340,13 @@ func volleys(field):
 
 func impact(shell):
 	var where = strike_point(shell)
+	aftermath.strike(where, Rules.DATA[shell.target_kind].has("radius"))
 	if not DETAIL.grow(260).has_point(stage.project(where)):
 		return
 	burst(where, true)
 	for i in 16:
 		var v = drift(rng.randf_range(.74, 1.93)) + U * rng.randf_range(.24, 1.5)
 		emit("puff", where, v, .94, 1.29, Color(DUST, .84))
-		emit("chip", where, v * 2.5, .72, rng.randf_range(.055, .131), Color("826d53"), 9.8)
 
 
 func draw_particles(dt):
@@ -376,7 +380,9 @@ func update(field, dt):
 		batch.begin(stage.cam)
 	if field:
 		tracks.update(field)
-		contacts.update(field)
+		contacts.draw_actors(field)
+		aftermath.update(field, dt, contacts)
+		contacts.batch.end()
 		if wake:
 			wake.update(field, dt)
 		if leaffall:

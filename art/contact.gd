@@ -46,7 +46,7 @@ func stamp(p, axis, width, length, amount, angular = 0.):
 	)
 
 
-func update(field):
+func draw_actors(field):
 	batch.begin(stage.cam)
 	for id in stage.company.actors:
 		var node = stage.company.actors[id]
@@ -86,4 +86,3 @@ func update(field):
 			stamp(node.joints.wagon.global_position, axis, 1.53, 1.93, .446, .487)
 			for i in 4:
 				stamp(node.joints["wheel" + str(i)].global_position, axis, .324, .498, .41)
-	batch.end()
