@@ -36,7 +36,7 @@ func make_roads():
 	for side in 2:
 		# The roads leave the gate and rejoin the highway at the east wall.
 		add_road([Vector2(8,20),Vector2(8,23),Vector2(9.5,23.6),Vector2(11.5,22),Vector2(13,20),Vector2(17,19.5)],0.65,side)
-		add_road([Vector2(10,18.7),Vector2(11.4,17.6),Vector2(12,16),Vector2(13,15)],0.41,side)
+		add_road([Vector2(10,20),Vector2(11,20),Vector2(11.4,17.6),Vector2(12,16),Vector2(13,15)],0.41,side)
 		add_road([Vector2(8,23),Vector2(7,25),Vector2(7,28)],0.39,side)
 		if land.index==2:
 			for z in [7,32]:

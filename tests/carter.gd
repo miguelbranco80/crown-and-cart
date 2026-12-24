@@ -10,10 +10,17 @@ func test():
 	var cart=a.stage.company.actors[c.id]
 	var steps=[]
 	var loaded=false
+	var door=a.stage.company.actors[g.castles[0].id].get_child(0)
+	var left=door.get_child(0)
+	var right=door.get_child(1)
+	assert(is_zero_approx(right.rotation.y))
+	var swung=false
 	for tick in 100:
 		a.tick_game()
 		a.field.blend=1.
 		a.field.animate(.1)
+		assert(absf(right.rotation.y+left.rotation.y)<.0001)
+		if right.rotation.y>1.2:swung=true
 		var chunks=a.stage.effects.ore.count
 		if chunks and not chunks in steps:steps.append(chunks)
 		if c.cargo>0:
@@ -22,5 +29,10 @@ func test():
 		if g.income[0]>0:break
 	assert(not cart.joints.load.visible and loaded)
 	assert(g.income[0]==75 and steps.size()==8)
-	print("Eight loading stages, departure with cargo and deposit only on arrival passed")
+	assert(swung and right.rotation.y>1.2)
+	for i in 15:
+		a.tick_game()
+		a.field.animate(.1)
+	assert(is_zero_approx(right.rotation.y))
+	print("Eight loading stages, cargo ride, hinged gates and deposit on arrival passed")
 	quit()

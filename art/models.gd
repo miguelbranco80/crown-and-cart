@@ -13,9 +13,10 @@ func blueprint(kind,side,id=0):
 	var data
 	if kind in Rules.UNITS:
 		data=Troops.new().build_unit(kind,side,coat)
-	elif kind in ["Castle","Tower"]:
+	elif kind in ["Castle","Tower","GateLeaf"]:
 		var b=Fort.new()
 		if kind=="Castle":b.castle(side)
+		elif kind=="GateLeaf":b.leaf()
 		else:b.watch(side)
 		data=b.mesh()
 		if kind=="Castle":data.set_meta("cuts",b.cuts)
@@ -35,6 +36,18 @@ func piece(kind,side,mat,id=0):
 	node.name=kind
 	node.mesh=blueprint(kind,side)
 	node.material_override=mat
+	if kind=="Castle":
+		for axis in 2:
+			var gate=Node3D.new()
+			gate.name="Postern" if axis==0 else "Gate"
+			node.add_child(gate)
+			gate.rotation.y=(1-axis)*PI*.5+PI*side
+			gate.position=gate.basis.z*(2.283 if axis==1 and side==0 else 2.269)+Vector3.UP*.087
+			for direction in [-1,1]:
+				var panel=piece("GateLeaf",side,mat)
+				gate.add_child(panel)
+				panel.position.x=.396*direction
+				panel.scale.x=-direction
 	if kind=="Farm":
 		var rotor=piece("Sails",side,mat)
 		node.add_child(rotor)

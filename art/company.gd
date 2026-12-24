@@ -52,6 +52,23 @@ func retire(u):
 		rigs.erase(u.id)
 
 
+# Doors use known traffic only. Neither gate reveals hidden enemy carts.
+func move_gates(field,keep,node,carts,dt):
+	var gates=field.game.receiving_gates(keep)
+	for i in gates.size():
+		var gate=node.get_child(i)
+		var dist=INF
+		for u in carts:
+			if u.mode!="harvest" or not field.known(u):continue
+			var range_to_gate=field.interpolated(u).distance_to(Vector2(gates[i]))
+			if u.cargo>0 or range_to_gate<1.04:
+				dist=minf(dist,range_to_gate)
+		var target=(1.-smoothstep(.58,2.38,dist))*1.48
+		var angle=move_toward(gate.get_child(1).rotation.y,target,dt*3.72)
+		gate.get_child(0).rotation.y=-angle
+		gate.get_child(1).rotation.y=angle
+
+
 func sync(field, dt):
 	var g = field.game
 	var sites = []
@@ -97,6 +114,8 @@ func sync(field, dt):
 				rigs[u.id].finish(node)
 				rigs[u.id].free()
 				rigs.erase(u.id)
+			if u.kind == "Castle" and node.visible:
+				move_gates(field,u,node,g.find(u.side,"Cart"),dt)
 			if u.kind == "Farm":
 				var sails = node.get_child(0)
 				sails.visible = u.left < .88

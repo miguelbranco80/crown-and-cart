@@ -63,6 +63,41 @@ func rampart(w,h):
 		else:
 			block(x,h-.49,.185,.045,.163,.022,NIGHT)
 
+# At the receiving doors, each oak leaf hinges around its own strap.
+func leaf():
+	detail=TIMBER
+	for i in 5:
+		var c=CEDAR.darkened(.1*(i%3))
+		block(.041+i*.078,0,0,.076,.582,.043,c)
+	detail=METAL
+	for y in [.092,.426]:
+		block(.192,y,.028,.376,.045,.029,IRON)
+		for x in [.057,.153,.329]:
+			oval(Vector3(x,y+.023,.046),Vector3.ONE*.011,GILT,6,4)
+	block(.014,.067,.034,.028,.451,.02,IRON)
+	block(.332,.236,.033,.064,.079,.026,IRON)
+	rod(Vector3(.332,.267,.041),Vector3(.332,.267,.074),.018,GILT,6)
+	for i in 9:
+		var a=i*TAU/9.
+		var b=(i+1)*TAU/9.
+		var center=Vector3(.332,.236,.075)
+		rod(center+Vector3(sin(a),cos(a),0)*.032,center+Vector3(sin(b),cos(b),0)*.032,.008,GILT,4)
+
+
+func postern():
+	detail=STONE
+	block(0,.012,.268,1.19,1.154,.246,BLOCK)
+	block(0,1.09,.28,1.23,.106,.35,LIMESTONE)
+	door_arch(0,.074,.391,.81,.653,true)
+	tent_roof(Vector3(0,1.19,.293),1.43,.717,.364,.83,roof)
+	detail=TIMBER
+	for i in 7:
+		block(0,.079-i*.016,.436+i*.086,1.13,.051,.085,CEDAR.darkened((i%3)*.119))
+	for sign_x in [-1,1]:
+		beam(Vector3(sign_x*.57,.146,.39),Vector3(sign_x*.57,.039,1.),.065,POST)
+		lantern(Vector3(sign_x*.516,1.058,.539),.068)
+
+
 func castle(side):
 	heraldry(side)
 	cut(Vector3.ZERO,10.,0.)
@@ -75,7 +110,10 @@ func castle(side):
 		var prev=shift(Vector3.ZERO,i*PI/2)
 		shift(Vector3(0,0,1.82))
 		rampart(3.7,1.05)
-		if i!=2:standard(0,.99,.31,.36,.73)
+		if (i==1 and side==0) or (i in [2,3] and side==1):
+			postern()
+		elif i!=2:
+			standard(0,.99,.31,.36,.73)
 		frame=prev
 	for sign_x in [-1,1]:
 		cut(Vector3(1.33*sign_x,0,1.82),.16+.1*sign_x,.45)
