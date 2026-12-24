@@ -194,23 +194,44 @@ func travel(u, p, radius = -1):
 	return u.pos == step and (radius >= 0 or step == Vector2(p))
 
 
+# The two cart gates face the starting mines. Their approaches can be
+# blocked by buildings, so keep the other walls available as a fallback.
+func receiving_gates(b):
+	var scale = 3 if b.side == 0 else -3
+	return [Vector2i(b.pos) + Vector2i.RIGHT * scale, Vector2i(b.pos) + Vector2i.DOWN * scale]
+
+
 func harvest(u):
 	var tile = Vector2i(u.pos.round())
 	if u.cargo > 0:
 		var best = INF
 		var dest = null
+		var radius = -1
 		for b in [castles[u.side]] + find(u.side, "Depot"):
-			var dist = land.field(Vector2i(b.pos), DATA[b.kind].radius).get(tile, INF)
+			var point = Vector2i(b.pos)
+			var margin = DATA[b.kind].radius
+			if b.kind == "Castle":
+				for gate in receiving_gates(b):
+					if land.free_tile(gate):
+						var cost = land.field(gate).get(tile,INF)
+						if cost < best:
+							dest = gate
+							radius = -1
+							best = cost
+				if dest != null:
+					continue
+			var dist = land.field(point,margin).get(tile,INF)
 			if dist < best:
-				dest = b
+				dest = point
+				radius = margin
 				best = dist
 		if best == 0:
 			gold[u.side] += u.cargo
 			income[u.side] += u.cargo
 			u.cargo = 0
 			events.append(["gold", u])
-		elif dest:
-			travel(u, Vector2i(dest.pos), DATA[dest.kind].radius)
+		elif dest != null:
+			travel(u,dest,radius)
 		return
 	if u.mine == null or land.mines.get(u.mine, 0) <= 0 or not land.field(u.mine, 0).has(tile):
 		u.loading = 0.0
