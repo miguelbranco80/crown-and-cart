@@ -3,7 +3,9 @@ render_mode cull_disabled;
 #include "res://art/weather.gdshaderinc"
 uniform bool clear_view=false;
 uniform float build_to=128.;
+varying vec2 threads;
 void vertex(){
+	threads=vec2(0.);
 	local=VERTEX;
 	ws=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	if(UV.x>7.5 && UV.x<8.5){
@@ -14,8 +16,12 @@ void vertex(){
 	} else if(UV.x>5.5 && UV.x<6.5) {
 		VERTEX.x+=UV.y*(sin(seconds*1.83+ws.x+ws.z)*0.055+0.019*sin(seconds*3.83+ws.y*2.));
 	} else if(UV.x>6.5 && UV.x<7.5) {
-		VERTEX.z+=UV.y*(sin(seconds*5.-ws.x*7.+ws.y*1.5)*0.097+sin(seconds*9.-ws.x*10.)*0.027);
-		VERTEX.y+=UV.y*(0.052*sin(seconds*3.-ws.x*6.4));
+		float fold=seconds*5.-UV.y*8.+ws.y*1.5;
+		float curl=seconds*9.-UV.y*13.-ws.z*.74;
+		VERTEX.z+=UV.y*(sin(fold)*.106+sin(curl)*.026);
+		VERTEX.y+=UV.y*(.045*sin(seconds*3.-UV.y*7.4));
+		NORMAL=normalize(NORMAL+vec3((cos(fold)*.68+cos(curl)*.32)*UV.y,.0,.0));
+		threads=vec2(UV.y,sin(fold));
 	}
 	normal_ws=MODEL_NORMAL_MATRIX*NORMAL;
 }
@@ -61,6 +67,10 @@ void fragment(){
 		c+=vec3(0.07,0.082,0.09)*pow(1.-max(dot(NORMAL,VIEW),0.),3.);
 	} else if(UV.x>4.5 && UV.x<5.5){
 		glow=c*(0.58+0.11*sin(seconds*6.+ws.z*16.));
+	} else if (UV.x>6.5 && UV.x<7.5){
+		c*=.95+.14*threads.x*threads.y+.16*(grit1-.5);
+		glow=c*.15;
+		rough=.59;
 	} else {
 		c*=0.84+0.32*grain_mix;
 	}

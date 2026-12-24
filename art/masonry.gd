@@ -47,19 +47,21 @@ func flags(x,y,z,w=0.75):
 	rod(Vector3.ZERO,U*h,0.017,POST)
 	oval(U*h,Vector3.ONE*0.049,GILT,7,4)
 	rod(U*h,U*(h+0.13),0.034,GILT,6,0.0)
-	for i in 12:
-		var a=i/12.0
-		var b=(i+1.0)/12.0
-		var v0=Vector3(a*w,h-0.053-sin(a*PI)*0.04,0)
-		var v1=Vector3(b*w,h-0.053-sin(b*PI)*0.04,0)
-		var h0=w*(0.51-0.21*pow(a,4.))
-		var h1=w*(0.51-0.21*pow(b,4.))
-		detail=Vector2(7,(i+0.5)/12.0)
+	# A continuous silk ribbon. Adjacent strips share identical coordinates
+	# and weights, including through the vertical stripe and curved hem.
+	var cols=24
+	for i in cols:
 		for band in 3:
-			var t0=[0.,0.092,0.908][band]
-			var t1=[0.092,0.908,1.0][band]
-			var paint=GILT if band!=1 or i==2 else pennant
-			quad(v0-U*h0*t1,v1-U*h1*t1,v1-U*h1*t0,v0-U*h0*t0,paint)
+			var k=vertices.size()
+			for corner in [Vector2i(0,1),Vector2i(1,1),Vector2i(1,0),Vector2i(0,0)]:
+				var u=float(i+corner.x)/cols
+				var v=[0.,.072,.928,1.][band+corner.y]
+				var bottom=w*(.51-.18*pow(u,5.))
+				detail=Vector2(7.,u)
+				var pos=Vector3(u*w,h-.053-.044*sin(PI*u)-v*bottom,.046*sin(13.*u)*u)
+				var tint=GILT if band!=1 or i in [3,4,22,23] else pennant
+				vertex(pos,Vector3(-.32*cos(u*12.),0,1).normalized(),tint.darkened(v*.125))
+			indices.append_array(PackedInt32Array([k,k+2,k+1,k,k+3,k+2]))
 	detail=Vector2.ZERO
 	frame=old
 
