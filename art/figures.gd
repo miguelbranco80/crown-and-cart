@@ -38,6 +38,9 @@ func shield():
 		quad(e*t,c*t,b*t,a*t,col)
 		tri(e*t,d*t,c*t,col)
 	detail=Vector2.ZERO
+	# Rivets at the corners and at the point of the heater shield.
+	for p in [Vector3(.121,.136,.024),Vector3(-.121,.136,.024),Vector3(.096,-.054,.043),Vector3(-.096,-.054,.043),Vector3(.0,-.164,.058)]:
+		oval(p,Vector3.ONE*.009,IVORY,5,3)
 	var mid=Vector3(0,.03,.047)
 	for i in 8:
 		var r=.103 if i%2==0 else .034
@@ -47,34 +50,88 @@ func shield():
 		tri(mid,mid+p,mid+q,IVORY)
 	oval(mid+Z*.006,Vector3.ONE*.024,GILT,6,4)
 
+# An open nasal helm for foot soldiers. The narrow gaps between the brass
+# brim, the eye slit and the cheek guards remain readable at parade scale.
 func head(kind):
-	var is_bow=kind=="Bow"
+	var archer=kind=="Bow"
+	var mounted=kind=="Rider"
+	var mail=Color("394658")
+	var bronze=Color("b07739")
+	var skin=SKIN.lightened(.133)
 	detail=Vector2.ZERO
-	oval(Vector3(0,.022,.008),Vector3(.082,.103,.081),SKIN,9,6)
-	oval(Vector3(0,.012,.083),Vector3(.018,.023,.019),SKIN,6,4)
+	oval(Vector3(0,.019,.008),Vector3(.083,.104,.085),skin,11,7)
+	oval(Vector3(0,.004,.086),Vector3(.016,.019,.021),skin,7,4)
 	for s in [-1,1]:
-		oval(Vector3(s*.03,.035,.086),Vector3(.014,.009,.006),BLACK,5,3)
-	if is_bow:
-		oval(Vector3(0,.031,-.033),Vector3(.108,.123,.107),dye,9,6)
-		oval(Vector3(0,.084,.023),Vector3(.106,.068,.093),dye,9,5)
+		# A small glint keeps the eyes legible under the hood.
+		var x=s*.031
+		oval(Vector3(x,.021,.087),Vector3(.015,.009,.007),BLACK,6,4)
+		oval(Vector3(x-.003,.024,.093),Vector3(.0045,.004,.0025),IVORY,5,3)
+		rod(Vector3(s*.016,.032,.092),Vector3(s*.047,.037,.082),.0056,POST,5)
+	if archer:
+		oval(Vector3(0,.03,-.033),Vector3(.108,.123,.107),dye,11,7)
+		oval(Vector3(0,.089,.023),Vector3(.106,.068,.093),dye,11,6)
 		segment(Vector3(0,.125,0),Vector3(0,.13,-.159),.059,.006,velvet)
-		segment(Vector3(0,.095,0),Vector3(.093,.193,-.122),.026,.0,GILT)
-		oval(Vector3(0,-.037,.059),Vector3(.055,.051,.034),LEATHER,7,4)
+		for s in [-1,1]:
+			# Folded hood trimmed in wool on either side of the face.
+			var rim=Vector3(s*.083,.031,.057)
+			rod(Vector3(s*.061,-.055,.042),rim,.024,velvet,6,.019)
+			rod(rim,Vector3(s*.045,.082,.09),.018,velvet,6,.023)
+		rod(Vector3(-.055,.087,.093),Vector3(.055,.087,.093),.015,velvet,8)
+		# A split feather with a gilt pin above the left ear.
+		var pin=Vector3(.096,.081,.035)
+		var tip=Vector3(.128,.211,-.089)
+		rod(pin,tip,.004,POST,5)
+		for j in 7:
+			var t=(j+1)/8.
+			var point=pin.lerp(tip,t)
+			var width=sin(t*PI)*.028
+			for s in [-1,1]:
+				tri(point,point+(tip-pin)*.188,point+Vector3(0,.023+width*s,-.019+width*s),GILT if s>0 else IVORY)
+		oval(pin,Vector3.ONE*.022,GILT,7,4)
+		oval(Vector3(0,-.042,.052),Vector3(.057,.05,.044),LEATHER,9,5)
+		for s in [-1,1]:
+			segment(Vector3(0,-.012,.094),Vector3(s*.046,-.028,.08),.012,.005,BARK)
+		block(0,-.03,.095,.034,.008,.005,NIGHT)
 	else:
 		detail=METAL
-		oval(Vector3(0,.022,-.023),Vector3(.104,.112,.094),CHAIN,9,6)
-		taper(U*.032,.112,.094,.072,PLATE,10)
-		oval(U*.089,Vector3(.10,.062,.099),PLATE,10,5)
-		taper(U*.035,.126,.119,.022,GILT,10)
-		if kind=="Rider":
-			taper(U*-.058,.076,.11,.078,PLATE,10)
+		oval(Vector3(0,.021,-.023),Vector3(.104,.111,.094),mail,11,7)
+		taper(U*.043,.112,.094,.072,PLATE,12)
+		oval(U*.099,Vector3(.10,.062,.099),PLATE,12,6)
+		taper(U*.037,.121,.116,.018,GILT,12)
+		taper(U*.054,.114,.112,.008,bronze,12)
+		# Polished centre rib and the rear neck guard.
+		rod(Vector3(0,.056,.109),Vector3(0,.128,.084),.009,GILT,6)
+		rod(Vector3(0,.128,.084),Vector3(0,.159,.015),.009,GILT,6)
+		for s in [-1,1]:
+			var edge=Vector3(s*.078,-.052,.058)
+			var cap=Vector3(s*.096,.048,.056)
+			var lip=Vector3(s*.059,.026,.096)
+			quad(edge,Vector3(s*.042,-.034,.094),lip,cap,PLATE,.74)
+			quad(edge,cap,Vector3(s*.097,.026,-.052),Vector3(s*.085,-.058,-.066),CHAIN,.73)
+			rod(edge,Vector3(s*.042,-.034,.094),.004,GILT,5)
+			oval(Vector3(s*.097,.02,.061),Vector3.ONE*.009,GILT,6,4)
+			oval(Vector3(s*.051,.085,.096),Vector3.ONE*.006,CHAIN,5,3)
+		if mounted:
+			taper(U*-.058,.081,.119,.066,PLATE,12)
+			taper(U*-.062,.083,.085,.009,GILT,12)
 			for i in range(-2,3):
-				block(i*.023,-.041,.09-abs(i)*.006,.009,.043,.012,NIGHT)
-		block(0,-.004,.109,.023,.087,.021,PLATE)
+				block(i*.023,-.039,.099-abs(i)*.005,.009,.033,.019,NIGHT)
+		else:
+			oval(Vector3(0,-.043,.051),Vector3(.052,.041,.032),Color("513129"),8,4)
+			rod(Vector3(-.018,-.025,.088),Vector3(.018,-.025,.088),.004,NIGHT,5)
+		block(0,-.007,.108,.016,.063,.018,PLATE)
+		oval(Vector3(0,.04,.119),Vector3.ONE*.009,GILT,6,3)
+		taper(U*.129,.038,.042,.039,bronze,8)
+		taper(U*.164,.047,.043,.012,GILT,8)
 		detail=Vector2.ZERO
-		segment(U*.128,U*.219,.026,.046,pennant)
-		segment(U*.205,Vector3(0,.211,-.112),.052,.039,pennant)
-		segment(Vector3(0,.211,-.112),Vector3(0,.102,-.195),.046,.014,dye)
+		segment(U*.162,U*.224,.026,.044,pennant)
+		for i in [-1,0,1]:
+			var root=Vector3(i*.015,.221,.0)
+			var curl=Vector3(i*.029,.228-.015*abs(i),-.109)
+			var tail=Vector3(i*.033,.109+.019*i,-.207+.015*i)
+			var c=pennant.lightened(.156) if i==0 else dye
+			segment(root,curl,.028,.026,c)
+			segment(curl,tail,.028,.006,c)
 
 func bow():
 	detail=TIMBER
@@ -131,6 +188,19 @@ func human(kind):
 	taper(U*.248,.152,.103,.05,velvet if ranged else CHAIN,10)
 	block(0,.107,.092,.108,.162,.023,dye)
 	block(0,.149,.113,.032,.113,.009,IVORY)
+	taper(U*.252,.154,.154,.013,GILT,10)
+	taper(U*.164,.13,.137,.014,IRON if not ranged else POST,10)
+	for side in [-1,1]:
+		var clasp=Vector3(side*.091,.254,.108)
+		oval(clasp,Vector3(.019,.018,.011),GILT,6,4)
+		rod(clasp,Vector3(0,.213,.148),.005,GILT,5)
+		beam(Vector3(side*.105,.079,.065),Vector3(side*.08,.174,.095),.012,velvet)
+		rod(Vector3(side*.011,-.051,.141),Vector3(side*.018,.016,.115),.005,velvet,5)
+	if not ranged:
+		# A pair of narrow lames over the lower breastplate.
+		for i in 2:
+			taper(U*(.098+i*.034),.131,.127,.033,CHAIN.lerp(PLATE,.36),10)
+			taper(U*(.091+i*.034),.132,.132,.008,PLATE,10)
 	detail=Vector2.ZERO
 	if ranged:
 		segment(Vector3(.056,-.021,-.113),Vector3(.111,.309,-.144),.048,.051,LEATHER)
@@ -161,6 +231,10 @@ func human(kind):
 		var suffix=str(s)
 		detail=METAL
 		oval(Vector3.ZERO,Vector3(.078,.076,.079),LEATHER if ranged else PLATE,8,5)
+		if not ranged:
+			taper(U*-.029,.079,.079,.02,CHAIN,9)
+			taper(U*-.032,.081,.081,.009,GILT,9)
+			oval(Vector3(.07*s,.014,.01),Vector3.ONE*.013,GILT,6,3)
 		segment(Vector3.ZERO,-U*.167,.055,.041,dye)
 		segment(-U*.134,-U*.164,.048,.052,GILT if not ranged else LEATHER)
 		joint("arm"+suffix,"body",Vector3(s*.142,.23,0))
