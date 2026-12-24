@@ -28,6 +28,7 @@ func run():
 	DirAccess.make_dir_recursive_absolute(DEST)
 	app=load("res://main.tscn").instantiate()
 	app.session.slot=DEST+"empty"
+	app.session.preferences=DEST+"empty.cfg"
 	root.add_child(app)
 	app.sound.music=not sample
 	app.sound.enabled=not sample
@@ -51,6 +52,7 @@ func run():
 			else:shoot(u,1./FPS)
 			app.hud.queue_redraw()
 			field.queue_redraw()
+			if part==7 and frame==length-2:app.sound.silence()
 			if sample:
 				if frame in [2,length/2,length-2] or (part==7 and frame in [22,99,132]):
 					await process_frame
@@ -157,7 +159,7 @@ func shoot(u,dt):
 		2:look(Vector2(9.4,18.99),.74+.055*u,.46+.143*u,.699)
 		3:
 			var x=15.7+3.8*u*SECONDS[part]
-			look(Vector2(x,18.666),1.71+.192*e,.976-.39*u,.569-.052*e)
+			look(Vector2(x,18.2),1.38+.194*e,.823-.49*u,.543-.03*e)
 		4:look(Vector2(22.1,11.62).lerp(Vector2(26.9,8.96),u),1.055+.106*u,.76-.215*u,.581+.094*e)
 		5:look(Vector2(29.4,18.83),.948+.155*e,-.326+.442*u,.781-.151*u)
 		6:look(Vector2(29.47,18.86),1.051+.164*e,.63-.42*u,.731-.091*u)
