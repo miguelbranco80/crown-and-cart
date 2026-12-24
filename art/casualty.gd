@@ -48,9 +48,9 @@ func _init(model,side,host):
 			fold(arms["upper"+str(i)],Vector3(-1.194*sign_k,0.,.18*turn),.0,.325)
 			fold(arms["shin"+str(i)],Vector3(1.86*sign_k,0.,.0),.08,.41)
 			fold(arms["hoof"+str(i)],Vector3(-.43*sign_k,0.,.0),.0,.41)
+		arms["rein-1"].hide()
+		arms.rein1.hide()
 		if unit=="Cart":
-			arms["rein-1"].hide()
-			arms.rein1.hide()
 			fold(arms.driver,Vector3(.76,.11,.36*turn),.08,.34)
 	if unit in ["Ram","Cart","Onager"]:
 		var wheel=arms.wheel2 if turn>0. else arms.wheel3

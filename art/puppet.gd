@@ -47,25 +47,59 @@ func bend(a, b, upper, lower, dy, dz, backwards = false):
 	b.rotation.x = knee * sign_k
 
 
+# A working trot alternates diagonal pairs. At a gallop, the hind pair
+# strikes first, the fore pair follows, then all four feet leave the ground.
+# While a hoof bears weight it travels back exactly as far as the body
+# travels forward. Only the free phase uses an eased recovery arc.
+const STRIDE=1.78
+const TROT=1.15
+const CANTER_BEATS=[.387,.543,.0,.156]
+const TROT_BEATS=[.0,.5,.5,.0]
+var feet=[Vector2.ZERO,Vector2.ZERO,Vector2.ZERO,Vector2.ZERO]
+
 func walk_horse(t):
-	var stride = gait
-	var bob = .008 * sin(2.5 * t + phase) + .029 * cos(2 * stride) * pace
-	joints.horse.position.y = .674 + bob
-	joints.tail.rotation.y = .26 * sin(t * 3. + phase) + pace * .105 * sin(stride * 2.)
-	joints.tail.rotation.x = .07 + pace * .346 + .06 * sin(t * 2.3 + phase)
-	joints.neck.rotation.x = .078 * sin(t * 2.1 + phase) + .144 * pace * sin(2. * stride + .76)
-	joints.neck.rotation.y = .099 * sin(t * 1.64 + phase) * (1. - pace)
+	var gallop=kind=="Rider"
+	var stride=STRIDE if gallop else TROT
+	var beats=CANTER_BEATS if gallop else TROT_BEATS
+	var support=.215 if gallop else .358
+	var breath=.006*sin(2.5*t+phase)
+	var tilt=.092*sin(gait-2.47)*pace if gallop else 0.
+	var bounce=.038*cos(gait+1.221) if gallop else -.026*cos(2.*gait-2.16)
+	var height=lerpf(.667+breath,.661+bounce,pace)
+	joints.horse.rotation.x=tilt
+	joints.tail.rotation.y=.26*sin(t*3.+phase)+pace*.105*sin(gait*2.)
+	joints.tail.rotation.x=.07+pace*.412+.06*sin(t*2.3+phase)
+	joints.neck.rotation.x=.078*sin(t*2.1+phase)+pace*(.125*sin(gait-1.) if gallop else .129*sin(2.*gait+.76))
+	joints.neck.rotation.y=.099*sin(t*1.64+phase)*(1.-pace)
 	for i in 4:
-		var rear = i >= 2
-		var id = str(i)
-		var cycle = stride + [0., PI, PI + .43, .43][i]
-		var step_z = sin(cycle) * .228 * pace + (-.036 if rear else .026)
-		var up = pow(maxf(0, cos(cycle)), 1.56) * .125 * pace
-		var upper = joints["upper" + id]
-		var shin = joints["shin" + id]
-		var vertical = .529 + bob - up - absf(step_z) * .10
-		bend(upper, shin, .304, .255, vertical, step_z, rear)
-		joints["hoof" + id].rotation.x = -(upper.rotation.x + shin.rotation.x) + .35 * up * 5.
+		var step=fposmod(gait/TAU-beats[i],1.)
+		var travel=(.5*support-step)*stride
+		var lift=0.
+		if step>support:
+			var f=(step-support)/(1.-support)
+			var carry=(1.-2.*f)
+			travel=stride*(support*(smoothstep(.0,1.,f)-.5)-(1.-support)*f*(1.-f)*carry*carry*carry)
+			lift=(.199 if gallop else .136)*pow(maxf(0.,sin(PI*f)),1.28)
+		var z=lerpf(-.028 if i>=2 else .022,travel,pace)
+		lift*=pace
+		# Undo the forward shift of the hip as the horse pitches.
+		var at=joints["upper"+str(i)].position
+		var hip=joints.horse.basis*at
+		z+=at.z-hip.z
+		feet[i]=Vector2(z,lift)
+		# Both long bones have a finite reach. Lower the body on the
+		# planted pair before solving the other legs, rather than skating.
+		height=minf(height,sqrt(.557*.557-z*z)+.116+lift-hip.y)
+	joints.horse.position.y=height
+	for i in 4:
+		var id=str(i)
+		var upper=joints["upper"+id]
+		var shin=joints["shin"+id]
+		var hip=joints.horse.basis*upper.position
+		var vertical=height+hip.y-.116-feet[i].y
+		var local=joints.horse.basis.transposed()*Vector3(.0,-vertical,feet[i].x)
+		bend(upper,shin,.304,.255,-local.y,local.z,i>=2)
+		joints["hoof"+id].rotation.x=-(tilt+upper.rotation.x+shin.rotation.x)+feet[i].y*1.94
 
 
 func reach(suffix,where,pole):
@@ -109,6 +143,7 @@ func walk_person(t, attack):
 	else:
 		joints.body.position.y = .016 + bob * .41
 	joints.body.rotation.x = pace * .119 + attack * .217 + breath
+	if ride:joints.body.rotation.x+=pace*.082-joints.horse.rotation.x*.71
 	joints.body.rotation.y = (.083 * pace * sin(stride) + attack * .19) * (-1 if arch else 1)
 	joints.head.rotation.y = .17 * sin(phase + t * 1.61) * (1. - pace) - joints.body.rotation.y
 	joints.head.rotation.x = -joints.body.rotation.x * .854 - .044
@@ -170,10 +205,14 @@ func walk_wagon(cargo, attack, t):
 
 
 func reins():
-	var body = joints.wagon.transform * joints.driver.transform
+	var driver=kind=="Cart"
+	var body=joints.wagon.transform*joints.driver.transform if driver else joints.horse.transform*joints.saddle.transform*joints.body.transform
 	var head = joints.horse.transform * joints.neck.transform
 	for side in [-1,1]:
 		var start=body*Vector3(.125*side,.134,.229)
+		if not driver:
+			var sleeve=body*joints["arm"+str(side)].transform*joints["wrist"+str(side)].transform
+			start=sleeve*Vector3(0.,-.168,.0)
 		var end=head*Vector3(.094*side,.225,.418)
 		var axis=Basis(Quaternion(Vector3.BACK,start.direction_to(end)))
 		axis=axis.scaled_local(Vector3(1.,1.,start.distance_to(end)))
@@ -182,7 +221,7 @@ func reins():
 
 func stride_by(dt, dist):
 	advance += dist
-	gait += dist * TAU / (1.29 if kind in ["Cart", "Rider"] else .849)
+	gait+=dist*TAU/(STRIDE if kind=="Rider" else TROT if kind=="Cart" else .849)
 	if dt > 0:
 		pace = move_toward(pace, clampf(dist / dt * .71, 0., 1.), dt * 11)
 
@@ -195,7 +234,7 @@ func pose(t, dt, dist, hit, attack, cargo):
 		walk_person(t, attack)
 	if kind in ["Cart", "Ram", "Onager"]:
 		walk_wagon(cargo, attack, t)
-	if kind=="Cart":reins()
+	if kind in ["Cart","Rider"]:reins()
 	rotation.z = sin(hit * PI) * .112
 	rotation.x = -hit * .099
 
@@ -227,6 +266,7 @@ func align_ground(surface, pos, dt):
 	if kind == "Rider":
 		joints.body.rotation.x -= pitch * .63
 		joints.body.rotation.z = -roll * .62
+		reins()
 
 
 func follow(u, pos, goal, t, dt, delay, surface, blend):

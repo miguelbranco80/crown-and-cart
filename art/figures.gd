@@ -250,6 +250,11 @@ func human(kind):
 		segment(Vector3.ZERO,-U*.185,.052,.034,LEATHER)
 		segment(-U*.021,-U*.061,.055,.053,ASH if ranged else PLATE)
 		oval(Vector3(0,-.203,.022),Vector3(.048,.048,.093),BLACK,7,4)
+		if ride:
+			var toe=Vector3(.052*s,-.24,.043)
+			rod(Vector3(.055*s,-.02,-.024),toe,.008,LEATHER,5)
+			rod(Vector3(-.035*s,-.24,.043),toe,.012,GILT,5)
+			rod(Vector3(.044*s,-.148,.038),toe,.007,GILT,5)
 		joint("boot"+suffix,"thigh"+suffix,-U*.208)
 	if ranged:
 		bow()
@@ -260,6 +265,10 @@ func human(kind):
 		joint("pike","wrist-1",Vector3(-.016,-.171,.031))
 		shield()
 		joint("shield","wrist1",Vector3(.031,-.181,-.021))
+		if ride:
+			for side in [-1,1]:
+				rod(Vector3.ZERO,Vector3.BACK,.008,LEATHER,5)
+				joint("rein"+str(side),"")
 
 func horse(pulling,variation):
 	var coat=Color("99502c") if pulling else [Color("88401e"),Color("664333"),Color("cdbea7"),Color("442f2b"),Color("a75828")][variation]
@@ -284,6 +293,17 @@ func horse(pulling,variation):
 			oval(Vector3(.196*s,.023,.26),Vector3(.025,.033,.036),GILT,7,5)
 	if not pulling:
 		oval(Vector3(0,.19,-.025),Vector3(.198,.062,.234),LEATHER,10,6)
+		# Padded breast strap with a gilt boss and a swallowtail pennon.
+		var heart=Vector3(0,.004,.493)
+		for side in [-1,1]:
+			var edge=Vector3(.167*side,.037,.399)
+			beam(Vector3(.226*side,.103,.077),edge,.043,LEATHER)
+			beam(edge,heart,.037,LEATHER)
+			oval(edge,Vector3.ONE*.027,GILT,7,4)
+			tri(heart,Vector3(.082*side,.02,.482),Vector3(.044*side,-.158,.452),dye)
+		oval(heart,Vector3(.058,.056,.027),GILT,9,5)
+		oval(heart+Z*.017,Vector3(.039,.038,.021),dye,8,4)
+		oval(heart+Z*.039,Vector3(.014,.014,.005),IVORY,6,4)
 	else:
 		# A collar and a belly band support the carriage shafts.
 		for zz in [-.101,.211]:
@@ -334,9 +354,6 @@ func horse(pulling,variation):
 		var bit=Vector3(s*.094,.225,.418)
 		rod(Vector3(s*.104,.433,.202),bit,.012,BLACK,5)
 		oval(bit,Vector3.ONE*.024,GILT,7,4)
-		if not pulling:
-			rod(bit,Vector3(.176*s,.137,-.12),.009,LEATHER,5)
-			rod(bit,Vector3(.171*s,.16,.049),.009,LEATHER,5)
 	beam(Vector3(-.083,.292,.451),Vector3(.083,.292,.451),.025,LEATHER)
 	joint("neck","horse",Vector3(0,.072,.249))
 	segment(Vector3.ZERO,Vector3(0,-.192,-.122),.039,.077,mane)
