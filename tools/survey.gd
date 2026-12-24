@@ -20,6 +20,8 @@ func survey():
 	mask.fill(Color.TRANSPARENT)
 	for i in 4:
 		stage.start(Surface.new(Land.new(i)),ImageTexture.create_from_image(mask))
+		stage.mats.water.set_shader_parameter("reflections", false)
+		stage.mats.water.set_shader_parameter("bearing", Vector2.DOWN)
 		stage.cam.size=40.
 		stage.cam.position=Vector3(29.5,41.,19.5)
 		stage.cam.rotation=Vector3(-PI/2.,0,0)
